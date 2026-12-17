@@ -1,0 +1,14 @@
+
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+
+.streamlit/secrets.toml
+
+data/owner_auth.json
+data/site_settings.json
+
+assets/
