@@ -1,0 +1,112 @@
+[
+  {
+    "name": "Cerebrum",
+    "category": "Anatomy",
+    "definition": "The largest part of the brain, consisting of two cerebral hemispheres and associated structures.",
+    "simple_explanation": "The cerebrum is a major brain region involved in conscious sensation, voluntary movement, memory, language, and other complex functions.",
+    "word_origin": "From Latin cerebrum, meaning brain. The combining form cerebr- refers to the cerebrum or brain.",
+    "related_terms": [
+      "Cerebral cortex",
+      "Cerebellum",
+      "Neuron"
+    ],
+    "keywords": [
+      "brain",
+      "nervous system",
+      "hemisphere"
+    ],
+    "source": "OpenStax, Anatomy and Physiology 2e, Central Nervous System (verify section and wording before publication)."
+  },
+  {
+    "name": "Cerebellum",
+    "category": "Anatomy",
+    "definition": "A major region of the brain located posterior to the brainstem and inferior to the occipital lobes of the cerebrum.",
+    "simple_explanation": "The cerebellum helps coordinate movement, balance, posture, and motor learning.",
+    "word_origin": "From Latin cerebellum, meaning little brain.",
+    "related_terms": [
+      "Cerebrum",
+      "Brainstem",
+      "Motor coordination"
+    ],
+    "keywords": [
+      "brain",
+      "balance",
+      "coordination"
+    ],
+    "source": "OpenStax, Anatomy and Physiology 2e, Central Nervous System (verify section and wording before publication)."
+  },
+  {
+    "name": "Neuron",
+    "category": "Anatomy",
+    "definition": "A specialized excitable cell that receives, processes, and transmits information through electrical and chemical signals.",
+    "simple_explanation": "A neuron is a nerve cell. It communicates with other cells and helps the nervous system process information.",
+    "word_origin": "From Greek neuron, meaning nerve.",
+    "related_terms": [
+      "Dendrite",
+      "Axon",
+      "Synapse"
+    ],
+    "keywords": [
+      "nerve cell",
+      "nervous system",
+      "axon",
+      "dendrite"
+    ],
+    "source": "OpenStax, Anatomy and Physiology 2e, Nervous Tissue (verify section and wording before publication)."
+  },
+  {
+    "name": "Homeostasis",
+    "category": "Biology",
+    "definition": "The maintenance of relatively stable internal conditions in an organism despite changes in the external environment.",
+    "simple_explanation": "Homeostasis is how the body keeps internal conditions, such as temperature and blood glucose, within workable ranges.",
+    "word_origin": "From Greek roots: homoios (similar) and stasis (standing or state).",
+    "related_terms": [
+      "Negative feedback",
+      "Thermoregulation",
+      "Internal environment"
+    ],
+    "keywords": [
+      "regulation",
+      "balance",
+      "feedback"
+    ],
+    "source": "OpenStax, Biology 2e, The Process of Science / Homeostasis-related introductory material (verify exact section before publication)."
+  },
+  {
+    "name": "Femur",
+    "category": "Anatomy",
+    "definition": "The bone of the thigh, extending from the hip to the knee.",
+    "simple_explanation": "The femur is the thigh bone. It is the longest and one of the strongest bones in the human body.",
+    "word_origin": "From Latin femur, meaning thigh.",
+    "related_terms": [
+      "Patella",
+      "Tibia",
+      "Hip joint"
+    ],
+    "keywords": [
+      "thigh",
+      "bone",
+      "skeleton"
+    ],
+    "source": "OpenStax, Anatomy and Physiology 2e, The Skeletal System (verify section and wording before publication)."
+  },
+  {
+    "name": "Osmosis",
+    "category": "Biology",
+    "definition": "The net movement of water across a selectively permeable membrane from a region of higher water potential to a region of lower water potential.",
+    "simple_explanation": "Osmosis is the net movement of water through a selectively permeable membrane down a water-potential gradient.",
+    "word_origin": "From Greek osmos, meaning a push or impulse.",
+    "related_terms": [
+      "Diffusion",
+      "Water potential",
+      "Selectively permeable membrane"
+    ],
+    "keywords": [
+      "water",
+      "membrane",
+      "transport",
+      "diffusion"
+    ],
+    "source": "OpenStax, Biology 2e, Membranes and Transport (verify exact section before publication)."
+  }
+]
