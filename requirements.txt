@@ -1,2 +1,2 @@
-streamlit[auth]>=1.42.0
+streamlit[auth]>=1.66.0
 supabase>=2.10.0
