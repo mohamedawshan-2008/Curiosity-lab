@@ -1,0 +1,104 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import AnatomyManager from './AnatomyManager'
+import './OwnerStudio.css'
+
+const modules = [
+  { id: 'overview', icon: '▦', label: 'Overview', detail: 'Your platform at a glance' },
+  { id: 'anatomy', icon: '⌘', label: 'Anatomy Manager', detail: 'Manage anatomical terminology' },
+  { id: 'library', icon: '▤', label: 'Learning Library', detail: 'Lessons and learning content' },
+  { id: 'materials', icon: '▧', label: 'Study Materials', detail: 'Documents and resources' },
+  { id: 'community', icon: '◎', label: 'Community', detail: 'Review member contributions' },
+  { id: 'design', icon: '✳', label: 'Design Studio', detail: 'Appearance and site content' },
+  { id: 'backups', icon: '▣', label: 'Backup Centre', detail: 'Data export and recovery' },
+]
+
+function OwnerStudio({ session, isOwner, authLoading, loginLoading, onLogin, onLogout }) {
+  const [activeModule, setActiveModule] = useState('overview')
+  const [termCount, setTermCount] = useState(null)
+  const [countLoading, setCountLoading] = useState(false)
+  const [countError, setCountError] = useState('')
+
+  useEffect(() => {
+    if (!isOwner) return
+    let active = true
+    setCountLoading(true)
+    supabase.from('anatomy_terms').select('*', { count: 'exact', head: true }).then(({ count, error }) => {
+      if (!active) return
+      if (error) setCountError('The anatomy record count could not be loaded.')
+      else setTermCount(count ?? 0)
+      setCountLoading(false)
+    })
+    return () => { active = false }
+  }, [isOwner])
+
+  if (authLoading) {
+    return <section className="owner-gate"><div className="owner-gate-card"><div className="owner-mark">✦</div><h1>Checking owner access</h1><p>Please wait while Curiosity Lab checks your sign-in session.</p></div></section>
+  }
+
+  if (!isOwner) {
+    return (
+      <section className="owner-gate">
+        <div className="owner-gate-card">
+          <div className="owner-mark">✦</div>
+          <span className="owner-kicker">PRIVATE MANAGEMENT AREA</span>
+          <h1>Welcome to Owner Studio.</h1>
+          <p>Sign in with your authorised Google account to manage Curiosity Lab.</p>
+          <button className="owner-google-button" onClick={onLogin} disabled={loginLoading}>
+            <span className="google-g">G</span>{loginLoading ? 'Connecting to Google…' : 'Continue with Google'}
+          </button>
+          <small>Authorised account: mohamedawshan2008@gmail.com</small>
+        </div>
+      </section>
+    )
+  }
+
+  const active = modules.find((item) => item.id === activeModule)
+
+  return (
+    <section className="owner-studio">
+      <aside className="owner-sidebar">
+        <div className="owner-sidebar-brand"><span>✦</span><div><strong>Owner Studio</strong><small>Curiosity Lab control</small></div></div>
+        <div className="owner-sidebar-label">WORKSPACE</div>
+        <nav className="owner-module-nav" aria-label="Owner Studio modules">
+          {modules.map((item) => (
+            <button key={item.id} className={activeModule === item.id ? 'selected' : ''} onClick={() => setActiveModule(item.id)}>
+              <span className="owner-module-icon">{item.icon}</span><span>{item.label}</span>
+              {item.id === 'overview' && <span className="owner-nav-dot" />}
+            </button>
+          ))}
+        </nav>
+        <div className="owner-sidebar-bottom">
+          <div className="owner-account"><div className="owner-avatar">A</div><div><strong>Owner account</strong><small>{session?.user?.email}</small></div></div>
+          <button className="owner-signout" onClick={onLogout}>↗ Sign out</button>
+        </div>
+      </aside>
+
+      <div className="owner-main">
+        <div className="owner-topline"><div><span className="owner-kicker">CURIOSITY LAB / MANAGEMENT</span><h1>{active?.label}</h1><p>{active?.detail}</p></div><div className="owner-status"><span /> Owner access active</div></div>
+
+        {activeModule === 'anatomy' ? (
+          <AnatomyManager />
+        ) : activeModule === 'overview' ? (
+          <>
+            <div className="owner-welcome"><div><span>YOUR WORKSPACE</span><h2>Good to see you, Awshan.</h2><p>Here's the current foundation of your learning platform.</p></div><div className="owner-welcome-symbol">✧</div></div>
+            <div className="owner-stat-grid">
+              <article className="owner-stat-card"><span className="owner-stat-icon blue">⌘</span><small>ANATOMY RECORDS</small><strong>{countLoading ? '…' : termCount?.toLocaleString() ?? '—'}</strong><p>{countError || 'Available in your terminology database'}</p></article>
+              <article className="owner-stat-card"><span className="owner-stat-icon violet">▤</span><small>LEARNING CONTENT</small><strong>—</strong><p>Content management is coming next</p></article>
+              <article className="owner-stat-card"><span className="owner-stat-icon teal">◎</span><small>COMMUNITY ITEMS</small><strong>—</strong><p>Moderation tools are coming next</p></article>
+              <article className="owner-stat-card"><span className="owner-stat-icon amber">▣</span><small>PLATFORM STATUS</small><strong className="owner-status-word">Connected</strong><p>Supabase connection established</p></article>
+            </div>
+            <div className="owner-lower-grid">
+              <article className="owner-panel"><div className="owner-panel-heading"><div><h3>Management modules</h3><p>Choose an area to work on.</p></div><span>07 MODULES</span></div><div className="owner-quick-grid">{modules.slice(1).map((item) => <button key={item.id} onClick={() => setActiveModule(item.id)}><span>{item.icon}</span><div><strong>{item.label}</strong><small>{item.detail}</small></div><b>→</b></button>)}</div></article>
+              <article className="owner-panel owner-security-panel"><div className="owner-panel-heading"><div><h3>Access & security</h3><p>Your current owner session.</p></div><span className="secure-pill">SECURE SESSION</span></div><div className="security-row"><span>Signed in as</span><strong>{session?.user?.email}</strong></div><div className="security-row"><span>Authentication</span><strong>Google OAuth</strong></div><div className="security-row"><span>Owner verification</span><strong className="verified-text">✓ Email matched</strong></div><p className="security-note">Database write permissions and server-side owner verification will be configured before editing tools are enabled.</p></article>
+            </div>
+          </>
+        ) : (
+          <div className="owner-coming-soon"><div className="owner-coming-icon">{active?.icon}</div><span className="owner-kicker">NEXT DEVELOPMENT PHASE</span><h2>{active?.label}</h2><p>{active?.detail}. This module is planned and will be connected to secure database operations in the next stage.</p><button onClick={() => setActiveModule('overview')}>← Return to overview</button></div>
+        )}
+      </div>
+    </section>
+  )
+}
+
+export default OwnerStudio
