@@ -1,121 +1,208 @@
+
 import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
 import './App.css'
+import AnatomyDictionary from './components/AnatomyDictionary'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [theme, setTheme] = useState('dark')
+  const [page, setPage] = useState('Home')
+
+  const navigation = [
+    'Home',
+    'Anatomy Dictionary',
+    'Learning Library',
+    'Study Materials',
+    'Community',
+    'About'
+  ]
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
+    <div className={`app ${theme}`}>
+      <header className="header">
         <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+          className="brand"
+          onClick={() => setPage('Home')}
         >
-          Count is {count}
+          <span className="brand-icon">✦</span>
+          <span>
+            <strong>Curiosity Lab</strong>
+            <small>Explore. Understand. Discover.</small>
+          </span>
         </button>
-      </section>
 
-      <div className="ticks"></div>
+        <nav className="navigation">
+          {navigation.map((item) => (
+            <button
+              key={item}
+              className={page === item ? 'active' : ''}
+              onClick={() => setPage(item)}
+            >
+              {item}
+            </button>
+          ))}
+        </nav>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        <button
+          className="theme-button"
+          onClick={() =>
+            setTheme(theme === 'dark' ? 'light' : 'dark')
+          }
+          aria-label="Toggle colour theme"
+        >
+          {theme === 'dark' ? '☀️' : '🌙'}
+        </button>
+      </header>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <main>
+        {page === 'Home' ? (
+          <>
+            <section className="hero">
+              <div className="hero-content">
+                <span className="eyebrow">
+                  A WORLD OF KNOWLEDGE AWAITS
+                </span>
+
+                <h1>
+                  Never stop
+                  <span> being curious.</span>
+                </h1>
+
+                <p>
+                  Explore science, discover new ideas and
+                  understand the fascinating world around you.
+                  Your journey of discovery starts here.
+                </p>
+
+                <div className="hero-actions">
+                  <button
+                    className="primary-button"
+                    onClick={() => setPage('Anatomy Dictionary')}
+                  >
+                    Explore Anatomy →
+                  </button>
+
+                  <button
+                    className="secondary-button"
+                    onClick={() => setPage('Learning Library')}
+                  >
+                    Discover Learning
+                  </button>
+                </div>
+              </div>
+
+              <div className="hero-art">
+                <div className="orbit orbit-one"></div>
+                <div className="orbit orbit-two"></div>
+                <div className="planet">✦</div>
+                <span className="floating-symbol symbol-one">⚛</span>
+                <span className="floating-symbol symbol-two">∑</span>
+                <span className="floating-symbol symbol-three">DNA</span>
+              </div>
+            </section>
+
+            <section className="explore-section">
+              <div className="section-heading">
+                <span className="eyebrow">START EXPLORING</span>
+                <h2>Knowledge is everywhere.</h2>
+                <p>
+                  Choose a destination and follow your curiosity.
+                </p>
+              </div>
+
+              <div className="feature-grid">
+                <button
+                  className="feature-card"
+                  onClick={() => setPage('Anatomy Dictionary')}
+                >
+                  <span className="feature-icon">🧬</span>
+                  <h3>Anatomy Dictionary</h3>
+                  <p>
+                    Explore 7,113 anatomical records,
+                    terminology and descriptions.
+                  </p>
+                  <span className="card-link">
+                    Explore dictionary →
+                  </span>
+                </button>
+
+                <button
+                  className="feature-card"
+                  onClick={() => setPage('Learning Library')}
+                >
+                  <span className="feature-icon">📚</span>
+                  <h3>Learning Library</h3>
+                  <p>
+                    Discover educational resources and
+                    expand your knowledge.
+                  </p>
+                  <span className="card-link">
+                    Explore library →
+                  </span>
+                </button>
+
+                <button
+                  className="feature-card"
+                  onClick={() => setPage('Study Materials')}
+                >
+                  <span className="feature-icon">🔬</span>
+                  <h3>Study Materials</h3>
+                  <p>
+                    Find useful materials for learning
+                    and scientific exploration.
+                  </p>
+                  <span className="card-link">
+                    View materials →
+                  </span>
+                </button>
+
+                <button
+                  className="feature-card"
+                  onClick={() => setPage('Community')}
+                >
+                  <span className="feature-icon">🌍</span>
+                  <h3>Community</h3>
+                  <p>
+                    Share knowledge, discover contributions
+                    and learn together.
+                  </p>
+                  <span className="card-link">
+                    Meet the community →
+                  </span>
+                </button>
+              </div>
+            </section>
+          </>
+        ) : page === 'Anatomy Dictionary' ? (
+          <AnatomyDictionary />
+        ) : (
+          <section className="placeholder-page">
+            <span className="eyebrow">CURIOSITY LAB</span>
+
+            <h1>{page}</h1>
+
+            <p>
+              This section is being developed.
+              Stay curious — there's more to come!
+            </p>
+
+            <button
+              className="primary-button"
+              onClick={() => setPage('Home')}
+            >
+              ← Back to Home
+            </button>
+          </section>
+        )}
+      </main>
+
+      <footer className="footer">
+        <strong>Curiosity Lab</strong>
+        <p>Explore. Understand. Discover.</p>
+        <small>
+          © 2026 Curiosity Lab. All rights reserved.
+        </small>
+      </footer>
+    </div>
   )
 }
 

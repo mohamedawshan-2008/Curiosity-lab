@@ -1,0 +1,189 @@
+/* Anatomy Dictionary — scoped styling; uses the Curiosity Lab global theme tokens. */
+.anatomy-page {
+  --anatomy-glow: color-mix(in srgb, var(--accent) 18%, transparent);
+  width: min(1440px, 100%);
+  margin: 0 auto;
+  padding: 34px 5% 76px;
+}
+
+.anatomy-hero {
+  position: relative;
+  min-height: 280px;
+  padding: 44px 5.5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 80% 45%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 42%), linear-gradient(115deg, var(--surface), color-mix(in srgb, var(--surface) 82%, var(--accent)));
+}
+.anatomy-hero::after { content: ''; position: absolute; width: 330px; height: 330px; right: 8%; top: -190px; border: 1px solid var(--anatomy-glow); border-radius: 50%; box-shadow: 0 0 0 28px color-mix(in srgb, var(--accent) 3%, transparent), 0 0 0 58px color-mix(in srgb, var(--accent) 2%, transparent); }
+.anatomy-hero-copy { position: relative; z-index: 1; max-width: 670px; }
+.anatomy-eyebrow, .anatomy-section-kicker { display: inline-flex; align-items: center; gap: 9px; color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: 1.8px; }
+.eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 5px var(--anatomy-glow); }
+.anatomy-hero h1 { margin: 17px 0 12px; font-size: clamp(34px, 4.5vw, 55px); line-height: 1.04; letter-spacing: -2px; }
+.anatomy-hero h1 span { color: var(--accent); }
+.anatomy-hero-copy > p { max-width: 560px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.8; }
+.anatomy-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 23px; color: var(--muted); font-size: 11px; }
+.anatomy-hero-meta b { color: inherit; }
+.anatomy-hero-meta i { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); opacity: .8; }
+.anatomy-hero-art { position: relative; z-index: 1; width: 230px; height: 210px; flex: 0 0 230px; display: grid; place-items: center; }
+.anatomy-orbit { position: absolute; width: 180px; height: 180px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 50%; transform: rotate(-28deg) scaleY(.68); }
+.orbit-b { width: 145px; height: 145px; border-color: color-mix(in srgb, #a78bfa 55%, transparent); transform: rotate(48deg) scaleY(.72); }
+.orbit-c { width: 110px; height: 110px; border-style: dashed; opacity: .6; transform: rotate(12deg) scaleY(.72); }
+.anatomy-core { width: 76px; height: 76px; display: grid; place-items: center; border: 1px solid #ffffff35; border-radius: 24px; background: linear-gradient(145deg, #6c9cff, #9478ed); color: white; font-size: 42px; box-shadow: 0 14px 45px #6c9cff55; transform: rotate(-9deg); }
+.anatomy-float { position: absolute; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); color: var(--accent); font-weight: 700; box-shadow: 0 8px 20px #0002; }
+.float-a { top: 16px; right: 34px; }.float-b { bottom: 18px; left: 27px; }.float-c { right: 7px; bottom: 53px; }
+
+.anatomy-overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin: 18px 0 52px; }
+.overview-card { min-height: 84px; display: flex; align-items: center; gap: 13px; padding: 15px 17px; border: 1px solid var(--border); border-radius: 15px; background: var(--surface); }
+.overview-primary { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: linear-gradient(120deg, var(--surface), color-mix(in srgb, var(--accent) 8%, var(--surface))); }
+.overview-icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 12px; background: var(--surface-hover); color: var(--accent); font-size: 21px; }
+.overview-card strong, .overview-card small { display: block; }
+.overview-card strong { font-size: 17px; letter-spacing: -.3px; }
+.overview-card small { margin-top: 4px; color: var(--muted); font-size: 10px; }
+
+.dictionary-workspace { padding: 0 1px; }
+.dictionary-section-heading, .dictionary-results-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; }
+.dictionary-section-heading h2, .dictionary-results-head h2 { margin: 8px 0 5px; font-size: 25px; letter-spacing: -.7px; }
+.dictionary-section-heading p, .dictionary-results-head p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.dictionary-reset { display: inline-flex; align-items: center; gap: 7px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--muted); font-size: 11px; transition: .2s ease; }
+.dictionary-reset:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.dictionary-reset:disabled { opacity: .4; cursor: default; }
+.dictionary-reset span { font-size: 17px; }
+
+.dictionary-filter-panel { display: grid; grid-template-columns: minmax(240px, 1.5fr) minmax(170px, .8fr) minmax(190px, .9fr); gap: 12px; margin: 20px 0 40px; padding: 15px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 8px 28px #00000008; }
+.dictionary-search-field { min-width: 0; height: 57px; display: flex; align-items: center; gap: 10px; padding: 0 13px; border: 1px solid var(--border); border-radius: 11px; background: var(--app-bg, var(--surface-hover)); }
+.dictionary-search-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--anatomy-glow); }
+.field-icon { color: var(--accent); font-size: 25px; line-height: 1; }
+.dictionary-search-field input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; font-size: 12px; }
+.dictionary-search-field input::placeholder { color: var(--muted); opacity: .8; }
+.dictionary-search-field > button { border: 0; background: transparent; color: var(--muted); font-size: 20px; }
+.dictionary-search-field kbd { padding: 3px 6px; border: 1px solid var(--border); border-radius: 5px; color: var(--muted); font-size: 11px; }
+.dictionary-select-field { position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.filter-label { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: 1.3px; }
+.dictionary-select-field select, .chapter-trigger { width: 100%; height: 37px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; outline: 0; background: var(--app-bg, var(--surface-hover)); color: inherit; font: inherit; font-size: 11px; }
+.dictionary-select-field select:focus, .chapter-trigger:focus-visible { border-color: var(--accent); }
+.chapter-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+.chapter-trigger > span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chapter-chevron { color: var(--accent); font-size: 17px; }
+.chapter-menu { position: absolute; z-index: 20; top: calc(100% + 5px); left: 0; right: 0; max-height: 290px; overflow-y: auto; padding: 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 15px 38px #0003; }
+.chapter-menu-search { position: sticky; top: -6px; z-index: 1; display: flex; align-items: center; gap: 8px; margin: -6px -6px 5px; padding: 10px; border-bottom: 1px solid var(--border); background: var(--surface); color: var(--accent); }
+.chapter-menu-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; font-size: 11px; }
+.chapter-menu-search input::placeholder { color: var(--muted); }
+.chapter-option { width: 100%; min-height: 36px; display: flex; align-items: center; gap: 10px; padding: 7px 9px; border: 0; border-radius: 7px; background: transparent; color: inherit; text-align: left; font-size: 11px; cursor: pointer; }
+.chapter-option:hover, .chapter-option.selected { background: var(--surface-hover); color: var(--accent); }
+.chapter-option-number { width: 25px; flex: 0 0 25px; color: var(--muted); font-size: 9px; font-weight: 800; }
+.chapter-empty { margin: 10px; color: var(--muted); font-size: 11px; }
+
+.dictionary-results-head { margin-bottom: 17px; align-items: center; }
+.dictionary-language-control { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.dictionary-language-control button { padding: 9px 13px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 11px; font-weight: 700; }
+.dictionary-language-control button.active { background: var(--surface-hover); color: var(--accent); box-shadow: 0 1px 4px #0000000c; }
+.dictionary-language-control button span { margin-left: 5px; opacity: .65; }
+.dictionary-record-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.anatomy-record { min-width: 0; min-height: 151px; padding: 17px 18px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); cursor: pointer; transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.anatomy-record:hover, .anatomy-record:focus-visible { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); outline: 0; box-shadow: 0 10px 28px #00000012; }
+.record-topline, .record-bottomline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.record-number { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: 1.2px; }
+.record-open { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 8px; background: var(--surface-hover); color: var(--accent); font-size: 14px; opacity: .8; }
+.anatomy-record h3 { overflow-wrap: anywhere; margin: 12px 0 4px; font-size: 17px; font-weight: 700; letter-spacing: -.35px; line-height: 1.35; }
+.record-translation { overflow-wrap: anywhere; min-height: 17px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.record-bottomline { margin-top: 15px; }
+.record-category, .record-chapter { max-width: 70%; overflow: hidden; padding: 5px 8px; border-radius: 6px; background: var(--surface-hover); color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.record-category { color: var(--accent); background: var(--anatomy-glow); }
+.record-chapter { background: transparent; text-align: right; }
+
+.dictionary-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 23px 0 0; padding: 13px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.pagination-arrow { display: inline-flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; font-size: 11px; }
+.pagination-arrow:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.pagination-arrow:disabled { opacity: .35; cursor: not-allowed; }
+.pagination-pages { display: flex; align-items: baseline; gap: 8px; color: var(--muted); }
+.pagination-pages span:first-child { margin-right: 3px; font-size: 8px; font-weight: 800; letter-spacing: 1.3px; }
+.pagination-pages strong { color: var(--accent); font-size: 18px; }
+.pagination-pages i { font-style: normal; opacity: .5; }
+.pagination-pages span:last-child { font-size: 11px; }
+.page-browser { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 9px; margin: 17px auto 0; padding: 12px 15px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); color: var(--muted); font-size: 11px; }
+.page-browser label { color: inherit; font-weight: 700; }
+.page-browser input { width: 55px; padding: 8px; border: 1px solid var(--border); border-radius: 7px; outline: 0; background: var(--app-bg, var(--surface-hover)); color: inherit; text-align: center; font: inherit; }
+.page-browser input:focus { border-color: var(--accent); }
+.page-browser button { padding: 8px 12px; border: 0; border-radius: 7px; background: var(--accent); color: #101827; font-size: 10px; font-weight: 800; }
+.page-browser button span { margin-left: 5px; }
+
+.dictionary-loading, .dictionary-empty-state { min-height: 250px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; border: 1px dashed var(--border); border-radius: 15px; background: var(--surface); text-align: center; }
+.dictionary-loading strong, .dictionary-empty-state h3 { margin: 13px 0 5px; font-size: 15px; }
+.dictionary-loading p, .dictionary-empty-state p { margin: 0; color: var(--muted); font-size: 11px; }
+.loading-spinner { width: 29px; height: 29px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: anatomy-spin .8s linear infinite; }
+@keyframes anatomy-spin { to { transform: rotate(360deg); } }
+.loading-lines { width: min(300px, 90%); display: grid; gap: 7px; margin-top: 22px; }
+.loading-lines i { height: 6px; border-radius: 5px; background: var(--surface-hover); }.loading-lines i:nth-child(2) { width: 78%; }.loading-lines i:nth-child(3) { width: 55%; }
+.dictionary-empty-state > span { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 15px; background: var(--surface-hover); color: var(--accent); font-size: 28px; }
+.dictionary-empty-state button { margin-top: 16px; padding: 9px 13px; border: 0; border-radius: 8px; background: var(--accent); color: #101827; font-size: 11px; font-weight: 700; }
+.dictionary-error { display: flex; align-items: center; gap: 12px; padding: 15px; border: 1px solid #e29b9b66; border-radius: 12px; background: #e75b5b0c; }
+.error-symbol { width: 28px; height: 28px; flex: 0 0 28px; display: grid; place-items: center; border-radius: 50%; background: #e75b5b20; color: #e16c6c; font-weight: 800; }
+.dictionary-error div { flex: 1; min-width: 0; }.dictionary-error strong { font-size: 12px; }.dictionary-error p { margin: 4px 0 0; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }.dictionary-error button { padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: inherit; font-size: 10px; }
+
+.record-overlay { position: fixed; z-index: 1000; inset: 0; display: flex; justify-content: center; align-items: center; padding: 22px; overflow-y: auto; background: #080e19b8; backdrop-filter: blur(7px); }
+.record-details { position: relative; width: min(700px, 100%); max-height: min(88vh, 900px); overflow-y: auto; padding: 27px; border: 1px solid var(--border); border-radius: 19px; background: var(--surface); color: inherit; box-shadow: 0 25px 80px #0006; }
+.record-modal-top { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+.close-details { width: 34px; height: 34px; flex: 0 0 34px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-hover); color: inherit; font-size: 21px; line-height: 1; }
+.close-details:hover { color: var(--accent); border-color: var(--accent); }
+.record-modal-title { padding: 23px 0 20px; border-bottom: 1px solid var(--border); }
+.modal-language-label, .record-source > span { color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: 1.4px; }
+.record-modal-title h2 { margin: 9px 0 5px; font-size: clamp(24px, 4vw, 34px); line-height: 1.2; letter-spacing: -.8px; }
+.record-modal-title p { margin: 0; color: var(--muted); font-size: 15px; }.record-modal-title small { display: block; margin-top: 6px; color: var(--muted); font-size: 10px; }
+.record-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 17px 0 21px; }
+.detail-item { min-width: 0; padding: 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-hover); }
+.detail-item span, .detail-item strong { display: block; }.detail-item span { margin-bottom: 6px; color: var(--muted); font-size: 9px; }.detail-item strong { overflow-wrap: anywhere; font-size: 10px; line-height: 1.5; }
+.detail-block { padding: 13px 0; border-bottom: 1px solid var(--border); }.detail-block h4 { margin: 0 0 7px; color: var(--accent); font-size: 11px; }.detail-block p, .detail-block li { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.8; overflow-wrap: anywhere; }.detail-block ol { margin: 0; padding-left: 20px; }.detail-block li + li { margin-top: 5px; }
+.record-image { margin: 17px 0; }.record-image img { display: block; max-width: 100%; max-height: 360px; margin: 0 auto; border-radius: 11px; object-fit: contain; }.record-image figcaption { margin-top: 8px; color: var(--muted); font-size: 11px; }.record-image small { display: block; margin-top: 5px; color: var(--muted); font-size: 9px; }.record-image a { display: inline-block; margin-top: 8px; color: var(--accent); font-size: 10px; }
+.record-source { margin-top: 17px; padding: 13px; border-radius: 10px; background: var(--surface-hover); }.record-source p { margin: 6px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+@media (max-width: 900px) {
+  .anatomy-page { padding-right: 4%; padding-left: 4%; }
+  .anatomy-hero { padding: 35px 4%; }
+  .anatomy-hero-art { width: 180px; flex-basis: 180px; transform: scale(.86); }
+  .anatomy-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 40px; }
+  .dictionary-filter-panel { grid-template-columns: 1fr 1fr; }
+  .dictionary-search-field { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .anatomy-page { padding: 20px 4% 48px; }
+  .anatomy-hero { min-height: 0; padding: 28px 22px; border-radius: 18px; }
+  .anatomy-hero-art { position: absolute; right: -58px; bottom: -55px; opacity: .28; transform: scale(.8); }
+  .anatomy-hero h1 { font-size: 37px; letter-spacing: -1.5px; }
+  .anatomy-hero-copy > p { max-width: 390px; font-size: 13px; }
+  .anatomy-hero-meta { gap: 8px; font-size: 9px; }
+  .anatomy-overview { gap: 8px; margin: 12px 0 36px; }
+  .overview-card { min-height: 72px; gap: 9px; padding: 10px; border-radius: 11px; }
+  .overview-icon { width: 31px; height: 31px; flex-basis: 31px; border-radius: 9px; font-size: 17px; }
+  .overview-card strong { font-size: 13px; }.overview-card small { font-size: 9px; }
+  .dictionary-section-heading, .dictionary-results-head { align-items: flex-start; }
+  .dictionary-section-heading h2, .dictionary-results-head h2 { font-size: 21px; }
+  .dictionary-section-heading p, .dictionary-results-head p { max-width: 280px; font-size: 10px; }
+  .dictionary-reset { padding: 8px; font-size: 9px; white-space: nowrap; }
+  .dictionary-filter-panel { grid-template-columns: 1fr; gap: 10px; margin: 15px 0 32px; padding: 11px; }
+  .dictionary-search-field { grid-column: auto; height: 50px; }
+  .dictionary-select-field { gap: 5px; }
+  .dictionary-select-field select, .chapter-trigger { height: 40px; }
+  .chapter-menu { max-height: 250px; }
+  .dictionary-record-grid { grid-template-columns: 1fr; gap: 9px; }
+  .anatomy-record { min-height: 137px; padding: 14px; }
+  .anatomy-record h3 { margin-top: 9px; font-size: 15px; }
+  .record-bottomline { margin-top: 11px; }
+  .dictionary-results-head { gap: 10px; }
+  .dictionary-language-control { flex: 0 0 auto; }
+  .dictionary-language-control button { padding: 8px; font-size: 9px; }
+  .pagination-arrow { padding: 8px; font-size: 10px; }.pagination-arrow span { display: none; }
+  .page-browser { gap: 7px; padding: 10px; font-size: 10px; }
+  .record-overlay { align-items: flex-end; padding: 8px; }
+  .record-details { max-height: 91vh; padding: 19px; border-radius: 17px; }
+  .record-detail-grid { grid-template-columns: 1fr; gap: 7px; }
+  .detail-item { padding: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anatomy-record, .loading-spinner { animation: none; transition: none; }
+}
