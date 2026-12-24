@@ -59,16 +59,12 @@ function CommunityModeration() {
       setBusyId(null)
       return
     }
-    const { data: ownerData } = await supabase.auth.getUser()
-    const { error: pricingError } = await supabase.from('community_submissions').update({ access_type: reviewAccessType, price: amount }).eq('id', review.id)
-    if (pricingError) { setError(pricingError.message); setBusyId(null); return }
-    const { error: ruleError } = await supabase.from('access_rules').upsert({ target_type: 'community_submission', target_id: review.id, access_type: reviewAccessType, is_active: nextStatus === 'published', preview_config: {} }, { onConflict: 'target_type,target_id' })
-    const { error: productError } = await supabase.from('products').upsert({ title: review.title, description: review.description || '', target_type: 'community_submission', target_id: review.id, price: amount, currency: 'LKR', status: nextStatus === 'published' && reviewAccessType === 'paid' ? 'active' : 'inactive', created_by: ownerData.user?.id }, { onConflict: 'target_type,target_id' })
-    if (ruleError || productError) { setError((ruleError || productError).message); setBusyId(null); return }
-    const { error: rpcError } = await supabase.rpc('curiosity_lab_moderate_submission', {
+    const { error: rpcError } = await supabase.rpc('curiosity_lab_moderate_submission_with_pricing', {
       p_submission_id: review.id,
       p_new_status: nextStatus,
       p_review_note: note,
+      p_access_type: reviewAccessType,
+      p_price: amount,
     })
     if (rpcError) setError(rpcError.message)
     else { setNotice(`Submission marked ${nextStatus}.`); setReview(null); setNote(''); await load() }
