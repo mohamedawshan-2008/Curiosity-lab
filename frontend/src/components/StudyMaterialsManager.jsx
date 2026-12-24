@@ -32,6 +32,7 @@ function safeFileName(name) {
 function StudyMaterialsManager() {
   const [rows, setRows] = useState([])
   const [pricing, setPricing] = useState({ rules: {}, products: {} })
+  const [minimumPrice, setMinimumPrice] = useState(null)
   const [targets, setTargets] = useState({ subject: [], course: [], chapter: [], lesson: [] })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -42,7 +43,7 @@ function StudyMaterialsManager() {
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
-    const [materials, subjects, courses, chapters, lessons, rules, products] = await Promise.all([
+    const [materials, subjects, courses, chapters, lessons, rules, products, marketplace] = await Promise.all([
       supabase.from('study_materials').select('*').order('display_order').order('created_at', { ascending: false }),
       supabase.from('subjects').select('id,name').order('display_order'),
       supabase.from('courses').select('id,title').order('display_order'),
@@ -50,10 +51,12 @@ function StudyMaterialsManager() {
       supabase.from('lessons').select('id,title').order('display_order'),
       supabase.from('access_rules').select('target_id,access_type').eq('target_type','study_material'),
       supabase.from('products').select('id,target_id,title,price,status').eq('target_type','study_material'),
+      supabase.from('creator_marketplace_settings').select('minimum_material_price_lkr').eq('id',1).maybeSingle(),
     ])
-    const failed = [materials, subjects, courses, chapters, lessons, rules, products].find((result) => result.error)
+    const failed = [materials, subjects, courses, chapters, lessons, rules, products, marketplace].find((result) => result.error)
     if (failed) setError(failed.error.message)
     else {
+      setMinimumPrice(marketplace.data?.minimum_material_price_lkr ?? null)
       setRows(materials.data || [])
       setTargets({ subject: subjects.data || [], course: courses.data || [], chapter: chapters.data || [], lesson: lessons.data || [] })
       setPricing({ rules: Object.fromEntries((rules.data || []).map(x => [x.target_id, x.access_type])), products: Object.fromEntries((products.data || []).map(x => [x.target_id, x])) })
@@ -83,6 +86,7 @@ function StudyMaterialsManager() {
     setError('')
     const v = editor.values
     if (!v.target_id) { setError('Choose the subject, course, chapter or lesson this material belongs to.'); setSaving(false); return }
+    if (v.access_type==='paid' && (minimumPrice==null || Number(v.price)<Number(minimumPrice))) { setError(minimumPrice==null?'Set the minimum material price in Creator Marketplace before publishing paid materials.':'The minimum material price is LKR '+Number(minimumPrice).toLocaleString()+'.'); setSaving(false); return }
     if (!v.external_url.trim() && !editor.storage_path && !editor.selectedFile) { setError('Add a resource URL or upload a file.'); setSaving(false); return }
     if (v.external_url.trim()) {
       try { const url = new URL(v.external_url); if (!['http:', 'https:'].includes(url.protocol)) throw new Error() }
@@ -144,7 +148,7 @@ function StudyMaterialsManager() {
   return (
     <div className="smm-wrap">
       <div className="smm-heading"><div><span className="owner-kicker">RESOURCE MANAGEMENT</span><h2>Study Materials</h2><p>Organise downloadable resources and external learning links.</p></div><button className="am-primary" onClick={newItem}>＋ Add material</button></div>
-      <div className="smm-note">Files are stored in the private owner-assets bucket. Public access is granted only when a linked material is published and the viewer passes the content-access rules. Maximum file size: 50 MB.</div>
+      <div className="smm-note">Files are stored in the private owner-assets bucket. Public access is granted only when a linked material is published and the viewer passes the content-access rules. Maximum file size: 50 MB. Minimum paid-material price: {minimumPrice==null?'not configured':'LKR '+Number(minimumPrice).toLocaleString()}.</div>
       {error && <div className="am-message am-error" role="alert">{error}</div>}
       {notice && <div className="am-message am-success" role="status">{notice}</div>}
       {editor && <form className="smm-editor" onSubmit={save}>
@@ -158,7 +162,7 @@ function StudyMaterialsManager() {
           <label className="smm-wide">Upload a file<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.mov,application/pdf,image/jpeg,image/png,image/webp,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,video/mp4,video/webm,video/quicktime" onChange={(e) => { const file = e.target.files?.[0] || null; setEditor((current) => ({ ...current, selectedFile: file, values: { ...current.values, resource_type: file ? resourceTypeForFile(file) : current.values.resource_type } })) }} /><small>{editor.selectedFile ? `Selected: ${editor.selectedFile.name}` : editor.storage_path ? `Current file: ${editor.storage_path}` : 'Optional. Accepted formats up to 50 MB.'}</small></label>
           <label>Description<textarea rows="3" value={editor.values.description} onChange={(e) => change('description', e.target.value)} /></label>
           <label>Access<select value={editor.values.access_type} onChange={(e) => change('access_type', e.target.value)}><option value="free">Free</option><option value="paid">Paid</option></select></label>
-          {editor.values.access_type === 'paid' && <label>Price (LKR)<input type="number" min="0.01" step="0.01" required value={editor.values.price} onChange={(e) => change('price', e.target.value)} /></label>}
+          {editor.values.access_type === 'paid' && <label>Price (LKR)<input type="number" min={minimumPrice||0.01} step="0.01" required value={editor.values.price} onChange={(e) => change('price', e.target.value)} /></label>}
           <div className="smm-inline-fields"><label>Display order<input type="number" min="0" value={editor.values.display_order} onChange={(e) => change('display_order', e.target.value)} /></label><label>Status<select value={editor.values.status} onChange={(e) => change('status', e.target.value)}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label></div>
         </div>
         <div className="smm-actions"><button type="button" className="am-secondary" onClick={() => setEditor(null)}>Cancel</button><button className="am-primary" disabled={saving}>{saving ? 'Saving…' : 'Save material'}</button></div>
