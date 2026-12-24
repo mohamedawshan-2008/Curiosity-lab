@@ -46,7 +46,6 @@ function CreatorEconomyManager(){
     if(!Number.isFinite(commission)||commission<0||commission>100||!Number.isFinite(withdrawal)||withdrawal<=0||!Number.isFinite(minimum)||minimum<=0){
       setError('Enter an owner percentage from 0 to 100, and positive minimum withdrawal and material prices.');setSaving(false);return
     }
-    const {data:userData}=await supabase.auth.getUser()
     const {error:e}=await supabase.from('creator_marketplace_settings').upsert({
       id:1,owner_commission_percent:commission,minimum_withdrawal_lkr:withdrawal,
       minimum_material_price_lkr:minimum,updated_at:new Date().toISOString()
