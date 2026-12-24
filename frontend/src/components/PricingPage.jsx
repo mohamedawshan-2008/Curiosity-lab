@@ -20,7 +20,7 @@ function PricingPage({session,onSignIn}){
   async function load(){
    setLoading(true);setError('')
    const [productResult,planResult,linksResult]=await Promise.all([
-    supabase.from('products').select('id,title,description,target_type,target_id,price,currency').eq('status','active').gt('price',0).order('created_at',{ascending:false}),
+    supabase.from('products').select('id,title,description,target_type,target_id,price,currency').eq('status','active').eq('currency','LKR').gt('price',0).order('created_at',{ascending:false}),
     supabase.from('pricing_plans').select('id,name,description,plan_type,price,currency,duration_days').eq('status','active').gt('price',0).order('created_at',{ascending:false}),
     supabase.from('plan_products').select('plan_id,product_id')
    ])
