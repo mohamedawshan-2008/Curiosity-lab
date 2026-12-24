@@ -11,6 +11,7 @@ function PublicLearningLibrary() {
   const [courseId, setCourseId] = useState('all')
   const [chapterId, setChapterId] = useState('all')
   const [selectedLesson, setSelectedLesson] = useState(null)
+  const [session, setSession] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -31,13 +32,16 @@ function PublicLearningLibrary() {
       setLoading(false)
     }
     load()
-    return () => { active = false }
+    supabase.auth.getSession().then(({ data }) => { if (active) setSession(data.session) })
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => { if (active) { setSession(nextSession); load() } })
+    return () => { active = false; subscription.unsubscribe() }
   }, [])
 
   const visibleCourses = useMemo(() => courses.filter(c => subjectId === 'all' || c.subject_id === subjectId), [courses, subjectId])
   const visibleChapters = useMemo(() => chapters.filter(c => (courseId === 'all' || c.course_id === courseId) && visibleCourses.some(v => v.id === c.course_id)), [chapters, courseId, visibleCourses])
   const visibleLessons = useMemo(() => lessons.filter(l => (courseId === 'all' || l.course_id === courseId || chapters.find(ch => ch.id === l.chapter_id)?.course_id === courseId) && (chapterId === 'all' || l.chapter_id === chapterId) && (subjectId === 'all' || visibleCourses.some(c => c.id === (l.course_id || chapters.find(ch => ch.id === l.chapter_id)?.course_id)))), [lessons, courseId, chapterId, subjectId, chapters, visibleCourses])
 
+  async function signIn() { const { error: authError } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.href, queryParams: { prompt: 'select_account' } } }); if (authError) setError(authError.message) }
   function resetFilters() { setSubjectId('all'); setCourseId('all'); setChapterId('all'); setSelectedLesson(null) }
   function renderContent(value) {
     if (value == null) return 'This lesson does not have published content yet.'
@@ -48,7 +52,7 @@ function PublicLearningLibrary() {
   }
 
   return <section className="public-library">
-    <header className="pll-hero"><span className="eyebrow">LEARN SOMETHING NEW</span><h1>Learning Library</h1><p>Explore courses, follow chapters and learn at your own pace.</p><div className="pll-counts"><span>{subjects.length} subjects</span><span>{courses.length} courses</span><span>{lessons.length} available lessons</span></div></header>
+    <header className="pll-hero"><span className="eyebrow">LEARN SOMETHING NEW</span><h1>Learning Library</h1><p>Explore courses, follow chapters and learn at your own pace.</p><div className="pll-counts"><span>{subjects.length} subjects</span><span>{courses.length} courses</span><span>{lessons.length} available lessons</span>{!session && <button className="pll-signin" onClick={signIn}>Sign in to access purchased content</button>}</div></header>
     <div className="pll-filterbar">
       <label>Subject<select value={subjectId} onChange={e => {setSubjectId(e.target.value);setCourseId('all');setChapterId('all');setSelectedLesson(null)}}><option value="all">All subjects</option>{subjects.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
       <label>Course<select value={courseId} onChange={e=>{setCourseId(e.target.value);setChapterId('all');setSelectedLesson(null)}}><option value="all">All courses</option>{visibleCourses.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select></label>
