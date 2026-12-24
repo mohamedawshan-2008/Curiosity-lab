@@ -8,6 +8,7 @@ import PublicCommunity from './components/PublicCommunity'
 import PublicFeedback from './components/PublicFeedback'
 import HomePage from './components/HomePage'
 import PricingPage from './components/PricingPage'
+import PublicInfoPage from './components/PublicInfoPage'
 import { supabase } from './lib/supabase'
 
 const OWNER_EMAIL = 'mohamedawshan2008@gmail.com'
@@ -142,6 +143,8 @@ function App() {
           <PublicCommunity />
         ) : page === 'Feedback' ? (
           <PublicFeedback />
+        ) : ['About', 'Terms', 'Privacy', 'Refunds'].includes(page) ? (
+          <PublicInfoPage page={page} onNavigate={setPage} />
         ) : page === 'Owner Studio' ? (
           <OwnerStudio session={session} isOwner={isOwner} authLoading={authLoading} loginLoading={loginLoading} onLogin={handleOwnerLogin} onLogout={handleOwnerLogout} />
         ) : (
@@ -155,6 +158,11 @@ function App() {
 
       <footer className="footer">
         <strong>Curiosity Lab</strong><p>Explore. Understand. Discover.</p>
+        <nav className="footer-links" aria-label="Footer navigation">
+          {['About', 'Pricing', 'Feedback', 'Terms', 'Privacy', 'Refunds'].map((item) => (
+            <button key={item} onClick={() => setPage(item)}>{item === 'Refunds' ? 'Refund policy' : item === 'Terms' ? 'Terms of use' : item}</button>
+          ))}
+        </nav>
         <small>© 2026 Curiosity Lab. All rights reserved.</small>
       </footer>
     </div>
