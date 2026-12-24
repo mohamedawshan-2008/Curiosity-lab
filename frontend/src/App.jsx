@@ -31,7 +31,7 @@ const PAGE_PATHS = {
 const PATH_PAGES = Object.fromEntries(Object.entries(PAGE_PATHS).map(([page, path]) => [path, page]))
 
 function getPageFromLocation() {
-  const path = window.location.pathname.replace(/\\/$/, '') || '/'
+  const path = window.location.pathname.endsWith('/') && window.location.pathname !== '/' ? window.location.pathname.slice(0, -1) : window.location.pathname
   if (PATH_PAGES[path]) return PATH_PAGES[path]
   const params = new URLSearchParams(window.location.search)
   if (params.get('open') === 'pricing' || params.has('payment')) return 'Pricing'
