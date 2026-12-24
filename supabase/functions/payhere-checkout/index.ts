@@ -52,7 +52,7 @@ Deno.serve(async (req: Request) => {
       global: { headers: { Authorization: authorization } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: authData, error: authError } = await authClient.auth.getUser();
+    const { data: authData, error: authError } = await authClient.auth.getUser(authorization.slice(7));
     const user = authData.user;
     if (authError || !user) return json({ error: "Your sign-in session is invalid. Please sign in again." }, 401, siteOrigin);
 
