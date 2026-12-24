@@ -74,6 +74,13 @@ function ContributorManager() {
     setBusy('')
   }
 
+  async function editCategories(row) {
+    const input = window.prompt('Enter allowed categories exactly as they appear on the submission form, separated by commas.', (row.allowed_categories || []).join(', '))
+    if (input === null) return
+    const allowed_categories = input.split(',').map(value => value.trim()).filter(Boolean)
+    await update(row, { allowed_categories })
+  }
+
   return <section className="contrib-manager">
     <header className="ot-heading"><div><span className="owner-kicker">COMMUNITY GOVERNANCE</span><h2>Contributor Access</h2><p>Approve who can submit material and who may publish directly.</p></div><button className="am-secondary" onClick={load}>↻ Refresh</button></header>
     <form className="contrib-grant" onSubmit={grant}>
@@ -82,7 +89,7 @@ function ContributorManager() {
       <label>User UUID<input value={userId} onChange={e => setUserId(e.target.value)} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" required /></label>
       <label className="contrib-check"><input type="checkbox" checked={canSubmit} onChange={e => setCanSubmit(e.target.checked)} /> Can submit contributions</label>
       <label className="contrib-check"><input type="checkbox" checked={canPublish} onChange={e => setCanPublish(e.target.checked)} /> Trusted contributor — can publish in approved categories</label>
-      <label>Allowed categories (comma separated)<input value={categories} onChange={e => setCategories(e.target.value)} placeholder="biology, physics, anatomy" /></label>
+      <label>Allowed categories (comma separated)<input value={categories} onChange={e => setCategories(e.target.value)} placeholder="Biology, Physics, Anatomy" /></label>
       <button className="am-primary" disabled={busy === userId}>{busy === userId ? 'Granting…' : 'Grant access'}</button>
     </form>
     {error && <div className="am-message am-error">{error}</div>}
