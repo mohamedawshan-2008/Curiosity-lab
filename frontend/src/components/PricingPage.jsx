@@ -14,6 +14,7 @@ function PricingPage({session,onSignIn}){
  const [selected,setSelected]=useState(null)
  const [customer,setCustomer]=useState(emptyCustomer)
  const [busy,setBusy]=useState(false)
+ const userId=session?.user?.id
 
  useEffect(()=>{
   let active=true
@@ -51,7 +52,7 @@ function PricingPage({session,onSignIn}){
   const paymentState=params.get('payment')
   const orderId=params.get('order_id')
   if(!paymentState||!orderId)return
-  if(paymentState==='return'&&!session)return
+  if(paymentState==='return'&&!userId)return
   let active=true
   if(paymentState==='cancel'){
    setNotice('Checkout was cancelled. No access has been granted and no successful payment was recorded.')
@@ -76,7 +77,7 @@ function PricingPage({session,onSignIn}){
    checkStatus()
   }
   return()=>{active=false}
- },[session?.user?.id])
+ },[userId])
 
  function beginCheckout(item,kind){
   if(!session){onSignIn();return}
