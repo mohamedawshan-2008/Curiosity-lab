@@ -148,9 +148,15 @@ function App() {
 
         <nav className="navigation">
           {navigation.map((item) => (
-            <button key={item} className={page === item ? 'active' : ''} onClick={() => navigate(item)}>
-              {item}
-            </button>
+            item === 'Anatomy Dictionary' || item === 'Anatomy MCQs' ? (
+              <a key={item} className={page === item ? 'active' : ''} href={PAGE_PATHS[item]} target="_blank" rel="noopener noreferrer">
+                {item}
+              </a>
+            ) : (
+              <button key={item} className={page === item ? 'active' : ''} onClick={() => navigate(item)}>
+                {item}
+              </button>
+            )
           ))}
         </nav>
 
