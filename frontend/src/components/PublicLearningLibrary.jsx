@@ -33,7 +33,7 @@ function PublicLearningLibrary() {
     }
     load()
     supabase.auth.getSession().then(({ data }) => { if (active) setSession(data.session) })
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => { if (active) { setSession(nextSession); load() } })
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => { if (active) { setSession(nextSession); window.setTimeout(() => { if (active) load() }, 0) } })
     return () => { active = false; subscription.unsubscribe() }
   }, [])
 
