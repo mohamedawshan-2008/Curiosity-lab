@@ -12,6 +12,7 @@ const STATUSES = ['pending', 'published', 'rejected', 'unpublished']
 function CommunityModeration() {
   const [tab, setTab] = useState('submissions')
   const [rows, setRows] = useState([])
+  const [reviewNotes, setReviewNotes] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -26,9 +27,21 @@ function CommunityModeration() {
     const table = tab === 'submissions' ? 'community_submissions' : tab === 'comments' ? 'community_comments' : 'community_ratings'
     let query = supabase.from(table).select('*').order('created_at', { ascending: false }).limit(150)
     if (tab === 'submissions') query = query.order('created_at', { ascending: false })
-    const { data, error: queryError } = await query
-    if (queryError) setError(queryError.message)
-    else setRows(data || [])
+    const [records, reviews] = await Promise.all([
+      query,
+      tab === 'submissions'
+        ? supabase.from('content_reviews').select('submission_id,review_note,new_status,created_at').order('created_at', { ascending: false }).limit(300)
+        : Promise.resolve({ data: [], error: null }),
+    ])
+    if (records.error || reviews.error) setError(records.error?.message || reviews.error?.message)
+    else {
+      setRows(records.data || [])
+      const latest = {}
+      for (const item of reviews.data || []) {
+        if (!latest[item.submission_id]) latest[item.submission_id] = item
+      }
+      setReviewNotes(latest)
+    }
     setLoading(false)
   }, [tab])
 
@@ -72,8 +85,8 @@ function CommunityModeration() {
       {loading ? <div className="am-empty">Loading community records…</div> : rows.length === 0 ? <div className="am-empty">No {tab} to display.</div> : <div className="cm-list">
         {rows.map((row) => tab === 'submissions' ? (
           <article className="cm-card" key={row.id}>
-            <div className="cm-card-main"><div className="cm-card-title"><strong>{row.title}</strong><span className={statusClass(row.status)}>{row.status}</span></div><p>{row.description || 'No description supplied.'}</p><div className="cm-meta"><span>By {row.author_name}</span><span>{row.category}</span><span>{new Date(row.created_at).toLocaleString()}</span></div><div className="cm-contact">Uploader: {row.uploader_email}</div>{row.owner_note && <div className="cm-owner-note">Previous review note: {row.owner_note}</div>}<div className="cm-links">{row.source_url && <a href={row.source_url} target="_blank" rel="noreferrer">Source ↗</a>}{row.external_url && <a href={row.external_url} target="_blank" rel="noreferrer">External resource ↗</a>}</div></div>
-            <div className="cm-card-actions"><button className="am-primary" onClick={() => { setReview(row); setNextStatus(row.status === 'published' ? 'unpublished' : 'published'); setNote(row.owner_note || '') }}>Review / change status</button></div>
+            <div className="cm-card-main"><div className="cm-card-title"><strong>{row.title}</strong><span className={statusClass(row.status)}>{row.status}</span></div><p>{row.description || 'No description supplied.'}</p><div className="cm-meta"><span>By {row.author_name}</span><span>{row.category}</span><span>{new Date(row.created_at).toLocaleString()}</span></div><div className="cm-contact">Uploader: {row.uploader_email}</div>{(reviewNotes[row.id]?.review_note || row.owner_note) && <div className="cm-owner-note">Latest review ({reviewNotes[row.id]?.new_status || 'previous'}{reviewNotes[row.id]?.created_at ? ' · ' + new Date(reviewNotes[row.id].created_at).toLocaleString() : ''}): {reviewNotes[row.id]?.review_note || row.owner_note}</div>}<div className="cm-links">{row.source_url && <a href={row.source_url} target="_blank" rel="noreferrer">Source ↗</a>}{row.external_url && <a href={row.external_url} target="_blank" rel="noreferrer">External resource ↗</a>}</div></div>
+            <div className="cm-card-actions"><button className="am-primary" onClick={() => { setReview(row); setNextStatus(row.status === 'published' ? 'unpublished' : 'published'); setNote(reviewNotes[row.id]?.review_note || row.owner_note || '') }}>Review / change status</button></div>
           </article>
         ) : tab === 'comments' ? (
           <article className="cm-card" key={row.id}><div className="cm-card-main"><div className="cm-card-title"><strong>{row.display_name}</strong><span className={row.is_visible ? 'cm-status cm-published' : 'cm-status cm-hidden'}>{row.is_visible ? 'visible' : 'hidden'}</span></div><p className="cm-user-content">{row.comment_text}</p><div className="cm-meta"><span>{row.commenter_email}</span><span>{new Date(row.created_at).toLocaleString()}</span><span>Submission: {row.submission_id}</span></div></div><div className="cm-card-actions"><button className="am-secondary" disabled={busyId === row.id} onClick={() => setVisibility(row, !row.is_visible)}>{row.is_visible ? 'Hide comment' : 'Show comment'}</button></div></article>
