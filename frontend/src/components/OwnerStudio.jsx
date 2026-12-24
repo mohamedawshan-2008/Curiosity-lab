@@ -15,20 +15,44 @@ const modules = [
 
 function OwnerStudio({ session, isOwner, authLoading, loginLoading, onLogin, onLogout }) {
   const [activeModule, setActiveModule] = useState('overview')
-  const [termCount, setTermCount] = useState(null)
-  const [countLoading, setCountLoading] = useState(false)
-  const [countError, setCountError] = useState('')
+  const [stats, setStats] = useState({ anatomy: null, courses: null, lessons: null, materials: null, community: null })
+  const [statsLoading, setStatsLoading] = useState(false)
+  const [statsError, setStatsError] = useState('')
 
   useEffect(() => {
     if (!isOwner) return
     let active = true
-    setCountLoading(true)
-    supabase.from('anatomy_terms').select('*', { count: 'exact', head: true }).then(({ count, error }) => {
+
+    async function loadStats() {
+      setStatsLoading(true)
+      setStatsError('')
+      const tables = [
+        ['anatomy', 'anatomy_terms'],
+        ['courses', 'courses'],
+        ['lessons', 'lessons'],
+        ['materials', 'study_materials'],
+      ]
+      const results = await Promise.all([
+        ...tables.map(async ([key, table]) => {
+          const { count, error } = await supabase.from(table).select('*', { count: 'exact', head: true })
+          return { key, count, error }
+        }),
+        (async () => {
+          const { count, error } = await supabase.from('community_submissions').select('*', { count: 'exact', head: true }).eq('status', 'pending')
+          return { key: 'community', count, error }
+        })(),
+      ])
+
       if (!active) return
-      if (error) setCountError('The anatomy record count could not be loaded.')
-      else setTermCount(count ?? 0)
-      setCountLoading(false)
-    })
+      const nextStats = {}
+      const failed = results.some((item) => item.error)
+      results.forEach(({ key, count, error }) => { nextStats[key] = error ? null : (count ?? 0) })
+      setStats(nextStats)
+      if (failed) setStatsError('Some totals could not be loaded. Check the relevant table permissions.')
+      setStatsLoading(false)
+    }
+
+    loadStats()
     return () => { active = false }
   }, [isOwner])
 
@@ -54,6 +78,8 @@ function OwnerStudio({ session, isOwner, authLoading, loginLoading, onLogin, onL
   }
 
   const active = modules.find((item) => item.id === activeModule)
+  const learningTotal = (stats.courses ?? 0) + (stats.lessons ?? 0)
+  const displayCount = (value) => statsLoading ? '…' : value == null ? '—' : value.toLocaleString()
 
   return (
     <section className="owner-studio">
@@ -82,15 +108,16 @@ function OwnerStudio({ session, isOwner, authLoading, loginLoading, onLogin, onL
         ) : activeModule === 'overview' ? (
           <>
             <div className="owner-welcome"><div><span>YOUR WORKSPACE</span><h2>Good to see you, Awshan.</h2><p>Here's the current foundation of your learning platform.</p></div><div className="owner-welcome-symbol">✧</div></div>
+            {statsError && <p className="security-note" role="status">{statsError}</p>}
             <div className="owner-stat-grid">
-              <article className="owner-stat-card"><span className="owner-stat-icon blue">⌘</span><small>ANATOMY RECORDS</small><strong>{countLoading ? '…' : termCount?.toLocaleString() ?? '—'}</strong><p>{countError || 'Available in your terminology database'}</p></article>
-              <article className="owner-stat-card"><span className="owner-stat-icon violet">▤</span><small>LEARNING CONTENT</small><strong>—</strong><p>Content management is coming next</p></article>
-              <article className="owner-stat-card"><span className="owner-stat-icon teal">◎</span><small>COMMUNITY ITEMS</small><strong>—</strong><p>Moderation tools are coming next</p></article>
-              <article className="owner-stat-card"><span className="owner-stat-icon amber">▣</span><small>PLATFORM STATUS</small><strong className="owner-status-word">Connected</strong><p>Supabase connection established</p></article>
+              <article className="owner-stat-card"><span className="owner-stat-icon blue">⌘</span><small>ANATOMY RECORDS</small><strong>{displayCount(stats.anatomy)}</strong><p>Terminology database · anatomy_terms</p></article>
+              <article className="owner-stat-card"><span className="owner-stat-icon violet">▤</span><small>LEARNING CONTENT</small><strong>{statsLoading ? '…' : stats.courses == null || stats.lessons == null ? '—' : learningTotal.toLocaleString()}</strong><p>{displayCount(stats.courses)} courses · {displayCount(stats.lessons)} lessons</p></article>
+              <article className="owner-stat-card"><span className="owner-stat-icon teal">◎</span><small>PENDING COMMUNITY</small><strong>{displayCount(stats.community)}</strong><p>Submissions awaiting owner review</p></article>
+              <article className="owner-stat-card"><span className="owner-stat-icon amber">▣</span><small>STUDY MATERIALS</small><strong>{displayCount(stats.materials)}</strong><p>Resources stored in the platform</p></article>
             </div>
             <div className="owner-lower-grid">
               <article className="owner-panel"><div className="owner-panel-heading"><div><h3>Management modules</h3><p>Choose an area to work on.</p></div><span>07 MODULES</span></div><div className="owner-quick-grid">{modules.slice(1).map((item) => <button key={item.id} onClick={() => setActiveModule(item.id)}><span>{item.icon}</span><div><strong>{item.label}</strong><small>{item.detail}</small></div><b>→</b></button>)}</div></article>
-              <article className="owner-panel owner-security-panel"><div className="owner-panel-heading"><div><h3>Access & security</h3><p>Your current owner session.</p></div><span className="secure-pill">SECURE SESSION</span></div><div className="security-row"><span>Signed in as</span><strong>{session?.user?.email}</strong></div><div className="security-row"><span>Authentication</span><strong>Google OAuth</strong></div><div className="security-row"><span>Owner verification</span><strong className="verified-text">✓ Email matched</strong></div><p className="security-note">Database write permissions and server-side owner verification will be configured before editing tools are enabled.</p></article>
+              <article className="owner-panel owner-security-panel"><div className="owner-panel-heading"><div><h3>Access & security</h3><p>Your current owner session.</p></div><span className="secure-pill">SECURE SESSION</span></div><div className="security-row"><span>Signed in as</span><strong>{session?.user?.email}</strong></div><div className="security-row"><span>Authentication</span><strong>Google OAuth</strong></div><div className="security-row"><span>Owner verification</span><strong className="verified-text">✓ Email matched</strong></div><p className="security-note">Database write permissions remain protected by Supabase Row Level Security and server-side owner checks.</p></article>
             </div>
           </>
         ) : (
