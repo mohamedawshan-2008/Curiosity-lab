@@ -17,6 +17,14 @@ const ALLOWED_MIME_TYPES = new Set([
   'video/mp4', 'video/webm', 'video/quicktime',
 ])
 
+function resourceTypeForFile(file) {
+  if (file.type === 'application/pdf') return 'pdf'
+  if (file.type.startsWith('image/')) return 'image'
+  if (file.type.startsWith('audio/')) return 'audio'
+  if (file.type.startsWith('video/')) return 'video'
+  return 'other'
+}
+
 function safeFileName(name) {
   return name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(-120) || 'resource'
 }
@@ -136,7 +144,7 @@ function StudyMaterialsManager() {
           <label>Attach to<select value={editor.values.target_type} onChange={(e) => { change('target_type', e.target.value); change('target_id', '') }}>{TARGETS.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}</select></label>
           <label>Target content<select value={editor.values.target_id} onChange={(e) => change('target_id', e.target.value)} required><option value="">Select content…</option>{options.map((item) => <option key={item.id} value={item.id}>{item.title || item.name}</option>)}</select></label>
           <label className="smm-wide">External URL<input type="url" placeholder="https://…" value={editor.values.external_url} onChange={(e) => change('external_url', e.target.value)} /></label>
-          <label className="smm-wide">Upload a file<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.mov,application/pdf,image/jpeg,image/png,image/webp,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,video/mp4,video/webm,video/quicktime" onChange={(e) => setEditor((current) => ({ ...current, selectedFile: e.target.files?.[0] || null }))} /><small>{editor.selectedFile ? `Selected: ${editor.selectedFile.name}` : editor.storage_path ? `Current file: ${editor.storage_path}` : 'Optional. Accepted formats up to 50 MB.'}</small></label>
+          <label className="smm-wide">Upload a file<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.mov,application/pdf,image/jpeg,image/png,image/webp,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,video/mp4,video/webm,video/quicktime" onChange={(e) => { const file = e.target.files?.[0] || null; setEditor((current) => ({ ...current, selectedFile: file, values: { ...current.values, resource_type: file ? resourceTypeForFile(file) : current.values.resource_type } })) }} /><small>{editor.selectedFile ? `Selected: ${editor.selectedFile.name}` : editor.storage_path ? `Current file: ${editor.storage_path}` : 'Optional. Accepted formats up to 50 MB.'}</small></label>
           <label>Description<textarea rows="3" value={editor.values.description} onChange={(e) => change('description', e.target.value)} /></label>
           <div className="smm-inline-fields"><label>Display order<input type="number" min="0" value={editor.values.display_order} onChange={(e) => change('display_order', e.target.value)} /></label><label>Status<select value={editor.values.status} onChange={(e) => change('status', e.target.value)}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label></div>
         </div>
