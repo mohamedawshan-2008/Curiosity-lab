@@ -67,7 +67,9 @@ function CreatorEconomyManager(){
     setBusy('')
   }
 
-  const totalCreator=earnings.filter(x=>x.status==='available').reduce((s,x)=>s+Number(x.creator_amount||0),0)
+  const creatorShare=earnings.filter(x=>x.status==='available').reduce((s,x)=>s+Number(x.creator_amount||0),0)
+  const reservedWithdrawals=requests.filter(x=>['pending','paid'].includes(x.status)).reduce((s,x)=>s+Number(x.amount||0),0)
+  const totalCreator=Math.max(0,creatorShare-reservedWithdrawals)
   const totalOwner=earnings.filter(x=>x.status==='available').reduce((s,x)=>s+Number(x.owner_amount||0),0)
   const pending=requests.filter(x=>x.status==='pending').length
   const configured=settings.owner_commission_percent!==''&&settings.minimum_withdrawal_lkr!==''&&settings.minimum_material_price_lkr!==''
