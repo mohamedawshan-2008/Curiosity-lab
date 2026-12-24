@@ -3,8 +3,9 @@ import { supabase } from '../lib/supabase'
 import AnatomyManager from './AnatomyManager'
 import AnatomyMCQManager from './AnatomyMCQManager'
 import LearningLibraryManager from './LearningLibraryManager'
-import StudyMaterialsManager from './StudyMaterialsManager'
-import CommunityModeration from './CommunityModeration'
+import MaterialStudio from './MaterialStudio'
+import FeedbackInbox from './FeedbackInbox'
+import CreatorEconomyManager from './CreatorEconomyManager'
 import PlatformStudio from './PlatformStudio'
 import PricingAccessManager from './PricingAccessManager'
 import PaymentsManager from './PaymentsManager'
@@ -17,8 +18,9 @@ const modules = [
   { id: 'anatomy', icon: '⌘', label: 'Anatomy Manager', detail: 'Manage anatomical terminology' },
   { id: 'anatomy-mcqs', icon: '✓', label: 'Anatomy MCQs', detail: 'Create four-option questions for dictionary terms' },
   { id: 'library', icon: '▤', label: 'Learning Library', detail: 'Lessons and learning content' },
-  { id: 'materials', icon: '▧', label: 'Study Materials', detail: 'Documents and resources' },
-  { id: 'community', icon: '◎', label: 'Community', detail: 'Review member contributions' },
+  { id: 'materials', icon: '▧', label: 'Material Studio', detail: 'Publish your own and review contributor resources' },
+  { id: 'feedback', icon: '✉', label: 'Feedback & Reviews', detail: 'See website feedback, ratings and material comments' },
+  { id: 'creator-marketplace', icon: '¤', label: 'Creator Marketplace', detail: 'Set commission, minimum prices and withdrawals' },
   { id: 'contributors', icon: '♧', label: 'Contributor Access', detail: 'Approve and manage contributors' },
   { id: 'design', icon: '✳', label: 'Design Studio', detail: 'Site content and visitor feedback' },
   { id: 'pricing', icon: '¤', label: 'Pricing & Access', detail: 'Products, plans and free / paid rules' },
@@ -123,9 +125,11 @@ function OwnerStudio({ session, isOwner, authLoading, loginLoading, onLogin, onL
         ) : activeModule === 'library' ? (
           <LearningLibraryManager />
         ) : activeModule === 'materials' ? (
-          <StudyMaterialsManager />
-        ) : activeModule === 'community' ? (
-          <CommunityModeration />
+          <MaterialStudio />
+        ) : activeModule === 'feedback' ? (
+          <FeedbackInbox />
+        ) : activeModule === 'creator-marketplace' ? (
+          <CreatorEconomyManager />
         ) : activeModule === 'contributors' ? (
           <ContributorManager />
         ) : activeModule === 'design' ? (
@@ -147,7 +151,7 @@ function OwnerStudio({ session, isOwner, authLoading, loginLoading, onLogin, onL
               <article className="owner-stat-card"><span className="owner-stat-icon amber">▣</span><small>STUDY MATERIALS</small><strong>{displayCount(stats.materials)}</strong><p>Resources stored in the platform</p></article>
             </div>
             <div className="owner-lower-grid">
-              <article className="owner-panel"><div className="owner-panel-heading"><div><h3>Management modules</h3><p>Choose an area to work on.</p></div><span>11 MODULES</span></div><div className="owner-quick-grid">{modules.slice(1).map((item) => <button key={item.id} onClick={() => setActiveModule(item.id)}><span>{item.icon}</span><div><strong>{item.label}</strong><small>{item.detail}</small></div><b>→</b></button>)}</div></article>
+              <article className="owner-panel"><div className="owner-panel-heading"><div><h3>Management modules</h3><p>Choose an area to work on.</p></div><span>{modules.length-1} MODULES</span></div><div className="owner-quick-grid">{modules.slice(1).map((item) => <button key={item.id} onClick={() => setActiveModule(item.id)}><span>{item.icon}</span><div><strong>{item.label}</strong><small>{item.detail}</small></div><b>→</b></button>)}</div></article>
               <article className="owner-panel owner-security-panel"><div className="owner-panel-heading"><div><h3>Access & security</h3><p>Your current owner session.</p></div><span className="secure-pill">SECURE SESSION</span></div><div className="security-row"><span>Signed in as</span><strong>{session?.user?.email}</strong></div><div className="security-row"><span>Authentication</span><strong>Google OAuth</strong></div><div className="security-row"><span>Owner verification</span><strong className="verified-text">✓ Email matched</strong></div><p className="security-note">Database write permissions remain protected by Supabase Row Level Security and server-side owner checks.</p></article>
             </div>
           </>
