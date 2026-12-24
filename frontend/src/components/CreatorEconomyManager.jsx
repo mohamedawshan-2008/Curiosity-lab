@@ -50,7 +50,7 @@ function CreatorEconomyManager(){
       id:1,owner_commission_percent:commission,minimum_withdrawal_lkr:withdrawal,
       minimum_material_price_lkr:minimum,updated_at:new Date().toISOString()
     },{onConflict:'id'})
-    if(e)setError(e.message);else{setNotice('Creator marketplace rules saved. They apply to new sales and submissions.');await load()}
+    if(e)setError(e.message);else{setNotice('Marketplace rules saved. New paid submissions use these terms; each submitted material keeps the commission and minimum-price terms shown at submission.');await load()}
     setSaving(false)
   }
 
@@ -97,7 +97,7 @@ function CreatorEconomyManager(){
         {row.status==='pending'&&<div className="cem-actions"><button className="am-secondary" disabled={busy===row.id} onClick={()=>processRequest(row,'rejected')}>Reject</button><button className="am-primary" disabled={busy===row.id} onClick={()=>processRequest(row,'paid')}>{busy===row.id?'Saving…':'Mark paid'}</button></div>}
       </article>)}</div>}
     </section>
-    <section className="cem-panel"><div className="cem-panel-head"><div><h3>Creator sales ledger</h3><p>Commission percentages are saved per sale, so later setting changes do not rewrite old earnings.</p></div><span>{earnings.length} ENTRIES</span></div>
+    <section className="cem-panel"><div className="cem-panel-head"><div><h3>Creator sales ledger</h3><p>Each contributor material keeps the commission percentage shown when it was submitted, even if you later change the default.</p></div><span>{earnings.length} ENTRIES</span></div>
       {loading?<div className="am-empty">Loading…</div>:earnings.length===0?<div className="am-empty">No contributor material sales have been recorded yet.</div>:<div className="cem-ledger">{earnings.map(row=><article key={row.id}><div><strong>{creators[row.creator_id]?.name||'Contributor'}</strong><small>{creators[row.creator_id]?.email||row.creator_email||'Creator account'} · {new Date(row.created_at).toLocaleDateString()}</small></div><div><small>Sale value</small><strong>{money(row.gross_amount)}</strong></div><div><small>Owner {row.owner_commission_percent}%</small><strong>{money(row.owner_amount)}</strong></div><div><small>Creator</small><strong>{money(row.creator_amount)}</strong></div><span className={'cem-status '+row.status}>{row.status}</span></article>)}</div>}
     </section>
     <p className="am-security-note">PayHere collects the customer's payment into the platform merchant account. Creator payouts are manual bank transfers; the system records the split and prevents withdrawals below your configured threshold. Creator earnings are calculated from the gross listed price; PayHere processing fees are separate platform costs and reduce the owner's net commission.</p>
