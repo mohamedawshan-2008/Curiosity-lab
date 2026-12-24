@@ -389,3 +389,5 @@ button {
 .footer small{display:block;line-height:1.7}
 .app{width:100%;overflow-x:clip}
 @media(max-width:650px){.footer-links{gap:5px}.footer-links button{font-size:10px;padding:7px 8px}}
+
+.navigation a{display:inline-flex;align-items:center;border:0;border-radius:9px;padding:10px 12px;background:transparent;color:var(--muted);text-decoration:none}.navigation a:hover,.navigation a.active{background:var(--surface-hover);color:var(--accent)}
