@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import AnatomyManager from './AnatomyManager'
+import LearningLibraryManager from './LearningLibraryManager'
 import './OwnerStudio.css'
 
 const modules = [
@@ -105,6 +106,8 @@ function OwnerStudio({ session, isOwner, authLoading, loginLoading, onLogin, onL
 
         {activeModule === 'anatomy' ? (
           <AnatomyManager />
+        ) : activeModule === 'library' ? (
+          <LearningLibraryManager />
         ) : activeModule === 'overview' ? (
           <>
             <div className="owner-welcome"><div><span>YOUR WORKSPACE</span><h2>Good to see you, Awshan.</h2><p>Here's the current foundation of your learning platform.</p></div><div className="owner-welcome-symbol">✧</div></div>
