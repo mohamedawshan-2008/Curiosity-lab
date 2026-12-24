@@ -9,6 +9,17 @@ const TARGETS = [
   { value: 'lesson', label: 'Lesson' },
 ]
 const TYPES = ['pdf', 'document', 'image', 'video', 'audio', 'external_link', 'other']
+const BUCKET = 'owner-assets'
+const MAX_FILE_SIZE = 50 * 1024 * 1024
+const ALLOWED_MIME_TYPES = new Set([
+  'application/pdf', 'image/jpeg', 'image/png', 'image/webp',
+  'audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/mp4', 'audio/x-m4a',
+  'video/mp4', 'video/webm', 'video/quicktime',
+])
+
+function safeFileName(name) {
+  return name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(-120) || 'resource'
+}
 
 function StudyMaterialsManager() {
   const [rows, setRows] = useState([])
@@ -42,12 +53,12 @@ function StudyMaterialsManager() {
 
   function newItem() {
     setNotice('')
-    setEditor({ id: null, storage_path: null, values: { title: '', description: '', target_type: 'subject', target_id: '', resource_type: 'pdf', external_url: '', display_order: 0, status: 'draft' } })
+    setEditor({ id: null, storage_path: null, selectedFile: null, values: { title: '', description: '', target_type: 'subject', target_id: '', resource_type: 'pdf', external_url: '', display_order: 0, status: 'draft' } })
   }
 
   function editItem(row) {
     setNotice('')
-    setEditor({ id: row.id, storage_path: row.storage_path, values: { title: row.title, description: row.description, target_type: row.target_type, target_id: row.target_id, resource_type: row.resource_type, external_url: row.external_url || '', display_order: row.display_order, status: row.status } })
+    setEditor({ id: row.id, storage_path: row.storage_path, selectedFile: null, values: { title: row.title, description: row.description, target_type: row.target_type, target_id: row.target_id, resource_type: row.resource_type, external_url: row.external_url || '', display_order: row.display_order, status: row.status } })
   }
 
   function change(key, value) {
@@ -60,13 +71,40 @@ function StudyMaterialsManager() {
     setError('')
     const v = editor.values
     if (!v.target_id) { setError('Choose the subject, course, chapter or lesson this material belongs to.'); setSaving(false); return }
-    if (!v.external_url.trim() && !editor.storage_path) { setError('Add an external URL. File uploads can be connected in a later storage step.'); setSaving(false); return }
+    if (!v.external_url.trim() && !editor.storage_path && !editor.selectedFile) { setError('Add a resource URL or upload a file.'); setSaving(false); return }
     if (v.external_url.trim()) {
       try { const url = new URL(v.external_url); if (!['http:', 'https:'].includes(url.protocol)) throw new Error() }
       catch { setError('Enter a valid http or https URL.'); setSaving(false); return }
     }
+
+    let storagePath = editor.storage_path
+    if (editor.selectedFile) {
+      const file = editor.selectedFile
+      if (!ALLOWED_MIME_TYPES.has(file.type)) {
+        setError('Unsupported file type. Use PDF, JPG, PNG, WebP, MP3, WAV, OGG, M4A, MP4, WebM or MOV.')
+        setSaving(false)
+        return
+      }
+      if (file.size > MAX_FILE_SIZE) {
+        setError('The selected file exceeds the 50 MB storage limit.')
+        setSaving(false)
+        return
+      }
+      storagePath = `study-materials/${crypto.randomUUID()}/${safeFileName(file.name)}`
+      const { error: uploadError } = await supabase.storage.from(BUCKET).upload(storagePath, file, {
+        contentType: file.type,
+        cacheControl: '3600',
+        upsert: false,
+      })
+      if (uploadError) {
+        setError(`File upload failed: ${uploadError.message}`)
+        setSaving(false)
+        return
+      }
+    }
+
     const { data: userData } = await supabase.auth.getUser()
-    const payload = { ...v, title: v.title.trim(), description: v.description.trim(), external_url: v.external_url.trim() || null, storage_path: editor.storage_path, display_order: Number(v.display_order || 0) }
+    const payload = { ...v, title: v.title.trim(), description: v.description.trim(), external_url: v.external_url.trim() || null, storage_path: storagePath, display_order: Number(v.display_order || 0) }
     if (!editor.id) payload.created_by = userData.user?.id
     const result = editor.id ? await supabase.from('study_materials').update(payload).eq('id', editor.id) : await supabase.from('study_materials').insert(payload)
     if (result.error) setError(result.error.message)
@@ -75,10 +113,10 @@ function StudyMaterialsManager() {
   }
 
   async function remove(row) {
-    if (!window.confirm(`Delete “${row.title}”? This removes its database entry, not an uploaded storage object.`)) return
+    if (!window.confirm(`Delete “${row.title}”? This removes its database entry, not its storage object.`)) return
     const { error: deleteError } = await supabase.from('study_materials').delete().eq('id', row.id)
     if (deleteError) setError(deleteError.message)
-    else { setNotice('Study material deleted.'); await load() }
+    else { setNotice('Study material deleted. Its storage object was retained to avoid accidental loss.'); await load() }
   }
 
   const targetName = (row) => targets[row.target_type]?.find((item) => item.id === row.target_id)?.title || targets[row.target_type]?.find((item) => item.id === row.target_id)?.name || 'Linked content'
@@ -87,7 +125,7 @@ function StudyMaterialsManager() {
   return (
     <div className="smm-wrap">
       <div className="smm-heading"><div><span className="owner-kicker">RESOURCE MANAGEMENT</span><h2>Study Materials</h2><p>Organise downloadable resources and external learning links.</p></div><button className="am-primary" onClick={newItem}>＋ Add material</button></div>
-      <div className="smm-note">This manager currently supports external resource links and existing storage paths. Direct file upload will be added after the storage workflow is connected.</div>
+      <div className="smm-note">Files are stored in the private owner-assets bucket. Public access is granted only when a linked material is published and the viewer passes the content-access rules. Maximum file size: 50 MB.</div>
       {error && <div className="am-message am-error" role="alert">{error}</div>}
       {notice && <div className="am-message am-success" role="status">{notice}</div>}
       {editor && <form className="smm-editor" onSubmit={save}>
@@ -98,14 +136,14 @@ function StudyMaterialsManager() {
           <label>Attach to<select value={editor.values.target_type} onChange={(e) => { change('target_type', e.target.value); change('target_id', '') }}>{TARGETS.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}</select></label>
           <label>Target content<select value={editor.values.target_id} onChange={(e) => change('target_id', e.target.value)} required><option value="">Select content…</option>{options.map((item) => <option key={item.id} value={item.id}>{item.title || item.name}</option>)}</select></label>
           <label className="smm-wide">External URL<input type="url" placeholder="https://…" value={editor.values.external_url} onChange={(e) => change('external_url', e.target.value)} /></label>
+          <label className="smm-wide">Upload a file<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.mov,application/pdf,image/jpeg,image/png,image/webp,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,video/mp4,video/webm,video/quicktime" onChange={(e) => setEditor((current) => ({ ...current, selectedFile: e.target.files?.[0] || null }))} /><small>{editor.selectedFile ? `Selected: ${editor.selectedFile.name}` : editor.storage_path ? `Current file: ${editor.storage_path}` : 'Optional. Accepted formats up to 50 MB.'}</small></label>
           <label>Description<textarea rows="3" value={editor.values.description} onChange={(e) => change('description', e.target.value)} /></label>
           <div className="smm-inline-fields"><label>Display order<input type="number" min="0" value={editor.values.display_order} onChange={(e) => change('display_order', e.target.value)} /></label><label>Status<select value={editor.values.status} onChange={(e) => change('status', e.target.value)}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label></div>
         </div>
-        {editor.storage_path && <p className="smm-existing-file">Existing storage object: {editor.storage_path} (preserved)</p>}
         <div className="smm-actions"><button type="button" className="am-secondary" onClick={() => setEditor(null)}>Cancel</button><button className="am-primary" disabled={saving}>{saving ? 'Saving…' : 'Save material'}</button></div>
       </form>}
       <div className="smm-list-heading"><div><h3>Resource library</h3><p>{rows.length} materials</p></div><button className="am-secondary" onClick={load}>↻ Refresh</button></div>
-      {loading ? <div className="am-empty">Loading materials…</div> : rows.length === 0 ? <div className="am-empty">No study materials yet. Add an external resource to start your library.</div> : <div className="smm-list">{rows.map((row) => <article className="smm-row" key={row.id}><div className="smm-row-info"><strong>{row.title}</strong><p>{row.description || 'No description.'}</p><div><span>{row.resource_type.replace('_', ' ')}</span><span>{row.target_type} · {targetName(row)}</span><span>{row.status}</span></div></div><div className="smm-row-actions">{row.external_url && <a href={row.external_url} target="_blank" rel="noreferrer">Open ↗</a>}<button onClick={() => editItem(row)}>Edit</button><button className="am-delete" onClick={() => remove(row)}>Delete</button></div></article>)}</div>}
+      {loading ? <div className="am-empty">Loading materials…</div> : rows.length === 0 ? <div className="am-empty">No study materials yet. Add a resource to start your library.</div> : <div className="smm-list">{rows.map((row) => <article className="smm-row" key={row.id}><div className="smm-row-info"><strong>{row.title}</strong><p>{row.description || 'No description.'}</p><div><span>{row.resource_type.replace('_', ' ')}</span><span>{row.target_type} · {targetName(row)}</span><span>{row.status}</span>{row.storage_path && <span>file attached</span>}</div></div><div className="smm-row-actions">{row.external_url && <a href={row.external_url} target="_blank" rel="noreferrer">Open ↗</a>}<button onClick={() => editItem(row)}>Edit</button><button className="am-delete" onClick={() => remove(row)}>Delete</button></div></article>)}</div>}
       <p className="am-security-note">Published materials remain subject to the platform's content-access rules and Supabase Row Level Security.</p>
     </div>
   )
