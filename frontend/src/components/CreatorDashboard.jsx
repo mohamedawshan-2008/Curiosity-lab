@@ -9,6 +9,7 @@ function CreatorDashboard({session,onSignIn}){
   const [settings,setSettings]=useState(null)
   const [earnings,setEarnings]=useState([])
   const [requests,setRequests]=useState([])
+  const [submissions,setSubmissions]=useState([])
   const [form,setForm]=useState(EMPTY)
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState(false)
@@ -18,14 +19,15 @@ function CreatorDashboard({session,onSignIn}){
   const load=useCallback(async()=>{
     if(!session?.user?.id){setLoading(false);return}
     setLoading(true);setError('')
-    const [s,e,w]=await Promise.all([
+    const [s,e,w,m]=await Promise.all([
       supabase.from('creator_marketplace_settings').select('*').eq('id',1).maybeSingle(),
       supabase.from('creator_earnings').select('*').eq('creator_id',session.user.id).order('created_at',{ascending:false}).limit(300),
       supabase.from('creator_withdrawal_requests').select('*').eq('creator_id',session.user.id).order('requested_at',{ascending:false}).limit(100),
+      supabase.rpc('curiosity_lab_get_my_creator_submissions'),
     ])
-    const failed=[s,e,w].find(x=>x.error)
+    const failed=[s,e,w,m].find(x=>x.error)
     if(failed)setError(failed.error.message)
-    else{setSettings(s.data||null);setEarnings(e.data||[]);setRequests(w.data||[])}
+    else{setSettings(s.data||null);setEarnings(e.data||[]);setRequests(w.data||[]);setSubmissions(m.data||[])}
     setLoading(false)
   },[session?.user?.id])
   useEffect(()=>{load()},[load])
@@ -61,6 +63,7 @@ function CreatorDashboard({session,onSignIn}){
     {loading?<div className="cd-panel">Loading your creator account…</div>:<>
       <div className="cd-stats"><article><small>AVAILABLE TO WITHDRAW</small><strong>{money(available)}</strong></article><article><small>MINIMUM WITHDRAWAL</small><strong>{settings?.minimum_withdrawal_lkr?money(settings.minimum_withdrawal_lkr):'Not set'}</strong></article><article><small>YOUR SHARE OF NEW SALES</small><strong>{creatorPercent==null?'Not configured':creatorPercent+'%'}</strong></article></div>
       {settings?.owner_commission_percent!=null&&<p className="cd-share-note">Curiosity Lab keeps {settings.owner_commission_percent}% of each sale. You receive {creatorPercent}% of the listed material price before payment-provider fees. Your sale records retain the commission rate that applied when each purchase was made.</p>}
+      <section className="cd-panel"><h2>Your submitted materials</h2>{submissions.length===0?<p>You have not submitted any materials while signed in to this account.</p>:<div className="cd-list">{submissions.map(row=><article key={row.id}><div><strong>{row.title}</strong><small>{Number(row.requested_price||0)>0?'Your requested price: '+money(row.requested_price):'Free submission'}{row.owner_note?' · Owner note: '+row.owner_note:''} · Submitted {new Date(row.created_at).toLocaleDateString()}</small></div><span className={'cd-status '+row.status}>{row.status}</span></article>)}</div>}</section>
       <section className="cd-panel"><h2>Request a withdrawal</h2><p>{minimum?'You can request a bank transfer when your available balance reaches '+money(minimum)+'.':'The owner has not configured the minimum withdrawal amount yet.'} Payouts are processed manually after review.</p>
         <form onSubmit={requestWithdrawal} className="cd-form">
           <label>Amount (LKR)<input type="number" min={minimum||0.01} max={available} step="0.01" required value={form.amount} onChange={e=>change('amount',e.target.value)} placeholder={available.toFixed(2)}/></label>
