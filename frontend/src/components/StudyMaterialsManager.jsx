@@ -123,8 +123,8 @@ function StudyMaterialsManager() {
     if (result.error) setError(result.error.message)
     else {
       const materialId = result.data.id
-      const { error: ruleError } = await supabase.from('access_rules').upsert({ target_type: 'study_material', target_id: materialId, access_type, is_active: true, preview_config: {} }, { onConflict: 'target_type,target_id' })
-      const { error: productError } = await supabase.from('products').upsert({ title: v.title.trim(), description: v.description.trim(), target_type: 'study_material', target_id: materialId, price: access_type === 'paid' ? Number(price || 0) : 0, currency: 'LKR', status: access_type === 'paid' ? 'active' : 'inactive', created_by: userData.user?.id }, { onConflict: 'target_type,target_id' })
+      const { error: ruleError } = await supabase.from('access_rules').upsert({ target_type: 'study_material', target_id: materialId, access_type, is_active: v.status === 'published', preview_config: {} }, { onConflict: 'target_type,target_id' })
+      const { error: productError } = await supabase.from('products').upsert({ title: v.title.trim(), description: v.description.trim(), target_type: 'study_material', target_id: materialId, price: access_type === 'paid' ? Number(price || 0) : 0, currency: 'LKR', status: v.status === 'published' && access_type === 'paid' ? 'active' : 'inactive', created_by: userData.user?.id }, { onConflict: 'target_type,target_id' })
       if (ruleError || productError) setError((ruleError || productError).message)
       else { setNotice(editor.id ? 'Study material and its access price were updated.' : 'Study material and its access price were created.'); setEditor(null); await load() }
     }
