@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import AnatomyManager from './AnatomyManager'
 import LearningLibraryManager from './LearningLibraryManager'
+import StudyMaterialsManager from './StudyMaterialsManager'
+import CommunityModeration from './CommunityModeration'
 import './OwnerStudio.css'
 
 const modules = [
