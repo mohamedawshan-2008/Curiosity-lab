@@ -2,7 +2,13 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import './AnatomyMCQManager.css'
 
-const EMPTY = { question: '', options: ['', '', '', ''], correct: 0, explanation: '', status: 'draft' }
+const EMPTY = { question: '', options: ['', '', '', ''], correct: 0, explanation: '', status: 'draft', topic: 'terminology' }
+const TOPICS = [
+  ['terminology','Latin terminology'],
+  ['definition','Definition'],
+  ['similarity','Similarity'],
+  ['difference','Difference'],
+]
 
 function AnatomyMCQManager() {
   const [search, setSearch] = useState('')
@@ -10,7 +16,10 @@ function AnatomyMCQManager() {
   const [term, setTerm] = useState(null)
   const [form, setForm] = useState(EMPTY)
   const [quizId, setQuizId] = useState(null)
+  const [quizStatus, setQuizStatus] = useState('draft')
   const [questionId, setQuestionId] = useState(null)
+  const [questionOrder, setQuestionOrder] = useState(1)
+  const [questionsList, setQuestionsList] = useState([])
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -28,35 +37,50 @@ function AnatomyMCQManager() {
     return () => { active = false }
   }, [search])
 
+  async function loadQuestion(question, status=quizStatus) {
+    const [{ data: options, error: optionError }, { data: key, error: keyError }] = await Promise.all([
+      supabase.from('quiz_options').select('id,option_text,display_order').eq('question_id', question.id).order('display_order'),
+      supabase.from('quiz_answer_keys').select('correct_option_ids,explanation').eq('question_id', question.id).single(),
+    ])
+    if (optionError || keyError) { setError((optionError || keyError).message); return }
+    const correctId = key.correct_option_ids?.[0]
+    setForm({
+      question: question.question_text,
+      options: [0,1,2,3].map(i => options?.[i]?.option_text || ''),
+      correct: Math.max(0, (options || []).findIndex(o => o.id === correctId)),
+      explanation: key.explanation || '',
+      status,
+      topic: question.question_topic || 'terminology',
+    })
+    setQuestionId(question.id)
+    setQuestionOrder(question.display_order||1)
+  }
+
   async function chooseTerm(item) {
     setTerm(item); setError(''); setNotice(''); setLoading(true)
-    setForm(EMPTY); setQuizId(null); setQuestionId(null)
+    setForm(EMPTY); setQuizId(null); setQuestionId(null); setQuestionsList([]); setQuizStatus('draft')
     const { data: link, error: linkError } = await supabase.from('anatomy_term_quizzes').select('quiz_id').eq('anatomy_term_number', item.number).maybeSingle()
     if (linkError) { setError(linkError.message); setLoading(false); return }
     if (link?.quiz_id) {
-      const { data: quiz, error: quizError } = await supabase.from('quizzes').select('id,title,status').eq('id', link.quiz_id).single()
-      const { data: questions, error: questionError } = await supabase.from('quiz_questions').select('id,question_text').eq('quiz_id', link.quiz_id).order('display_order').limit(1)
+      const [{ data: quiz, error: quizError }, { data: questions, error: questionError }] = await Promise.all([
+        supabase.from('quizzes').select('id,title,status').eq('id', link.quiz_id).single(),
+        supabase.from('quiz_questions').select('id,question_text,question_topic,display_order').eq('quiz_id', link.quiz_id).order('display_order'),
+      ])
       if (quizError || questionError) { setError((quizError || questionError).message); setLoading(false); return }
-      const question = questions?.[0]
-      if (question) {
-        const [{ data: options, error: optionError }, { data: key, error: keyError }] = await Promise.all([
-          supabase.from('quiz_options').select('id,option_text,display_order').eq('question_id', question.id).order('display_order'),
-          supabase.from('quiz_answer_keys').select('correct_option_ids,explanation').eq('question_id', question.id).single(),
-        ])
-        if (optionError || keyError) { setError((optionError || keyError).message); setLoading(false); return }
-        const correctId = key.correct_option_ids?.[0]
-        setForm({
-          question: question.question_text,
-          options: [0,1,2,3].map(i => options?.[i]?.option_text || ''),
-          correct: Math.max(0, (options || []).findIndex(o => o.id === correctId)),
-          explanation: key.explanation || '',
-          status: quiz.status,
-        })
-        setQuestionId(question.id)
-      } else setForm({ ...EMPTY, status: quiz.status })
-      setQuizId(quiz.id)
+      setQuizId(quiz.id); setQuizStatus(quiz.status); setQuestionsList(questions||[])
+      if (questions?.length) await loadQuestion(questions[0],quiz.status)
+      else { setForm({...EMPTY,status:quiz.status});setQuestionOrder(1) }
+    } else {
+      setForm(EMPTY);setQuestionOrder(1)
     }
     setLoading(false)
+  }
+
+  function startNewQuestion() {
+    setQuestionId(null)
+    setQuestionOrder(Math.max(0,...questionsList.map(x=>Number(x.display_order||0)))+1)
+    setForm({...EMPTY,status:'draft',topic:'definition'})
+    setError('');setNotice('Write a new question for this dictionary term.')
   }
 
   function changeOption(index, value) {
@@ -75,7 +99,7 @@ function AnatomyMCQManager() {
     if (!activeQuizId) {
       const { data, error: createError } = await supabase.from('quizzes').insert({
         title: 'Anatomy MCQ — ' + term.latin_term,
-        description: 'One-question practice quiz for anatomy dictionary term ' + term.number,
+        description: 'Anatomy practice questions for dictionary term ' + term.number,
         target_type: 'independent', target_id: null, passing_score: 100,
         allow_retries: true, created_by: userData.user?.id, status: 'draft',
       }).select('id').single()
@@ -87,13 +111,14 @@ function AnatomyMCQManager() {
     }
 
     let activeQuestionId = questionId
+    const questionPayload={question_text:form.question.trim(),question_type:'single_choice',question_topic:form.topic,points:1,display_order:questionOrder}
     if (activeQuestionId) {
-      const { error: updateError } = await supabase.from('quiz_questions').update({ question_text: form.question.trim(), question_type: 'single_choice', points: 1, display_order: 1 }).eq('id', activeQuestionId)
+      const { error: updateError } = await supabase.from('quiz_questions').update(questionPayload).eq('id', activeQuestionId)
       if (updateError) { setError(updateError.message); setSaving(false); return }
       const { error: deleteError } = await supabase.from('quiz_options').delete().eq('question_id', activeQuestionId)
       if (deleteError) { setError(deleteError.message); setSaving(false); return }
     } else {
-      const { data, error: questionError } = await supabase.from('quiz_questions').insert({ quiz_id: activeQuizId, question_text: form.question.trim(), question_type: 'single_choice', points: 1, display_order: 1 }).select('id').single()
+      const { data, error: questionError } = await supabase.from('quiz_questions').insert({...questionPayload,quiz_id:activeQuizId}).select('id').single()
       if (questionError) { setError(questionError.message); setSaving(false); return }
       activeQuestionId = data.id
     }
@@ -112,25 +137,31 @@ function AnatomyMCQManager() {
     const { error: publishError } = await supabase.from('quizzes').update({ status: form.status }).eq('id', activeQuizId)
     if (publishError) setError(publishError.message)
     else {
-      setQuizId(activeQuizId); setQuestionId(activeQuestionId)
-      setNotice(form.status === 'published' ? 'The four-answer MCQ is published in the public anatomy dictionary.' : 'MCQ saved as a draft.')
+      setQuizId(activeQuizId);setQuizStatus(form.status);setQuestionId(activeQuestionId)
+      setQuestionsList(list=>{
+        const next={id:activeQuestionId,question_text:form.question.trim(),question_topic:form.topic,display_order:questionOrder}
+        return [...list.filter(x=>x.id!==activeQuestionId),next].sort((a,b)=>a.display_order-b.display_order)
+      })
+      setNotice(form.status === 'published' ? 'Question published on the separate Anatomy MCQs page.' : 'Question saved as a draft.')
     }
     setSaving(false)
   }
 
   return <section className="amcq-wrap">
-    <header className="amcq-heading"><div><span className="owner-kicker">ANATOMY DICTIONARY ASSESSMENTS</span><h2>Anatomy MCQs</h2><p>Create one four-option, single-correct-answer MCQ for each dictionary term.</p></div></header>
+    <header className="amcq-heading"><div><span className="owner-kicker">ANATOMY KNOWLEDGE BANK</span><h2>Anatomy MCQs</h2><p>Create and edit multiple four-option questions for each dictionary term. Visitors practise them on the separate Anatomy MCQs page.</p></div></header>
     <div className="amcq-layout">
       <aside className="amcq-picker"><label>Find a dictionary term<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search Latin or English…"/></label><div className="amcq-term-list">{results.map(item=><button type="button" key={item.number} className={term?.number===item.number?'selected':''} onClick={()=>chooseTerm(item)}><small>#{item.number} · {item.category}</small><strong>{item.latin_term}</strong><span>{item.uk_english||item.us_english}</span></button>)}</div></aside>
       <div className="amcq-editor">
-        {!term?<div className="am-empty">Choose a term to create or edit its MCQ.</div>:loading?<div className="am-empty">Loading MCQ…</div>:<form onSubmit={save}>
+        {!term?<div className="am-empty">Choose a dictionary term to manage its MCQs.</div>:loading?<div className="am-empty">Loading questions…</div>:<form onSubmit={save}>
           <div className="amcq-term-title"><span>SELECTED DICTIONARY TERM · #{term.number}</span><h3>{term.latin_term}</h3><p>{term.uk_english||term.us_english}</p></div>
+          {quizId&&<div className="amcq-question-picker"><label>Question to edit<select value={questionId||''} onChange={e=>{const q=questionsList.find(x=>x.id===e.target.value);if(q)loadQuestion(q)}}><option value="">Select a question…</option>{questionsList.map(q=><option key={q.id} value={q.id}>{TOPICS.find(x=>x[0]===q.question_topic)?.[1]||'MCQ'} · {q.question_text.slice(0,90)}</option>)}</select></label><button type="button" className="am-secondary" onClick={startNewQuestion}>＋ Add question</button></div>}
+          <label>Question type<select value={form.topic} onChange={e=>setForm(v=>({...v,topic:e.target.value}))}>{TOPICS.map(x=><option key={x[0]} value={x[0]}>{x[1]}</option>)}</select></label>
           <label>Question<textarea rows="3" required value={form.question} onChange={e=>setForm(v=>({...v,question:e.target.value}))} placeholder="Write a clear anatomy question…"/></label>
           <div className="amcq-options"><strong>Four answer options</strong><small>Select the radio button beside the correct answer.</small>{form.options.map((option,index)=><label className="amcq-option" key={index}><input type="radio" name="correct-answer" checked={Number(form.correct)===index} onChange={()=>setForm(v=>({...v,correct:index}))}/><span>{String.fromCharCode(65+index)}.</span><input value={option} onChange={e=>changeOption(index,e.target.value)} placeholder={'Answer option '+(index+1)} required/></label>)}</div>
           <label>Explanation (shown after answering)<textarea rows="3" value={form.explanation} onChange={e=>setForm(v=>({...v,explanation:e.target.value}))} placeholder="Explain why the correct answer is right…"/></label>
-          <label>Publication status<select value={form.status} onChange={e=>setForm(v=>({...v,status:e.target.value}))}><option value="draft">Draft — hidden from visitors</option><option value="published">Published — visible in dictionary</option></select></label>
+          <label>Publication status<select value={form.status} onChange={e=>setForm(v=>({...v,status:e.target.value}))}><option value="draft">Draft — hidden from visitors</option><option value="published">Published — visible on Anatomy MCQs</option></select></label>
           {error&&<div className="am-message am-error">{error}</div>}{notice&&<div className="am-message am-success">{notice}</div>}
-          <div className="amcq-actions"><button type="submit" className="am-primary" disabled={saving}>{saving?'Saving…':quizId?'Save MCQ':'Create MCQ'}</button></div>
+          <div className="amcq-actions"><button type="submit" className="am-primary" disabled={saving}>{saving?'Saving…':questionId?'Save question':'Create question'}</button></div>
         </form>}
       </div>
     </div>
