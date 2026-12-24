@@ -382,3 +382,10 @@ button {
 @media(max-width:650px){.header-actions{margin:0 auto}.owner-nav-button{font-size:11px;padding:8px 10px}}
 
 .site-banner{width:min(1240px,92%);margin:14px auto 0;padding:10px 14px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--muted);font-size:11px;text-align:center;line-height:1.6}
+
+.footer-links{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:17px auto 18px}
+.footer-links button{padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--muted);font-size:11px}
+.footer-links button:hover{border-color:var(--accent);color:var(--accent);background:var(--surface-hover)}
+.footer small{display:block;line-height:1.7}
+.app{width:100%;overflow-x:clip}
+@media(max-width:650px){.footer-links{gap:5px}.footer-links button{font-size:10px;padding:7px 8px}}
