@@ -51,6 +51,7 @@ function PricingPage({session,onSignIn}){
   const paymentState=params.get('payment')
   const orderId=params.get('order_id')
   if(!paymentState||!orderId)return
+  if(paymentState==='return'&&!session)return
   let active=true
   if(paymentState==='cancel'){
    setNotice('Checkout was cancelled. No access has been granted and no successful payment was recorded.')
@@ -60,14 +61,16 @@ function PricingPage({session,onSignIn}){
   if(paymentState==='return'){
    setNotice('PayHere has returned you to Curiosity Lab. We are checking the verified payment notification…')
    async function checkStatus(){
+    let resolved=false
     for(let attempt=0;attempt<15&&active;attempt++){
      const {data,error:readError}=await supabase.from('payments').select('status,amount,currency').eq('id',orderId).maybeSingle()
      if(!active)return
      if(readError){setError(readError.message);break}
-     if(data?.status==='paid'){setNotice('Payment confirmed! Your access has been activated. Welcome aboard.');break}
-     if(data?.status==='failed'||data?.status==='refunded'){setNotice('The payment was not completed. No access was granted. You can try again.');break}
+     if(data?.status==='paid'){setNotice('Payment confirmed! Your access has been activated. Welcome aboard.');resolved=true;break}
+     if(data?.status==='failed'||data?.status==='refunded'){setNotice('The payment was not completed. No access was granted. You can try again.');resolved=true;break}
      await new Promise(resolve=>setTimeout(resolve,1800))
     }
+    if(active&&!resolved)setNotice('Your payment notification is still pending. Access will activate automatically after PayHere verification. Refresh this page in a moment to check again.')
     if(active)window.history.replaceState({},'',window.location.pathname+'?open=pricing')
    }
    checkStatus()
