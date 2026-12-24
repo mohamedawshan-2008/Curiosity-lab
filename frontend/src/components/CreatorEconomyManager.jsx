@@ -38,8 +38,8 @@ function CreatorEconomyManager(){
   useEffect(()=>{load()},[load])
 
   function change(key,value){setSettings(v=>({...v,[key]:value}))}
-  async function saveSettings(e){
-    e.preventDefault();setSaving(true);setError('');setNotice('')
+  async function saveSettings(event){
+    event.preventDefault();setSaving(true);setError('');setNotice('')
     const commission=Number(settings.owner_commission_percent)
     const withdrawal=Number(settings.minimum_withdrawal_lkr)
     const minimum=Number(settings.minimum_material_price_lkr)
