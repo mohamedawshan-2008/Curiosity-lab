@@ -69,6 +69,19 @@ function PricingAccessManager(){
   else{setNotice('Changes saved.');setEditor(null);await load()}
   setSaving(false)
  }
+ async function addPlanProduct(event){
+  event.preventDefault();setSaving(true);setError('');setNotice('')
+  if(!linkPlanId||!linkProductId){setError('Choose both a plan and a product.');setSaving(false);return}
+  const {error:e}=await supabase.from('plan_products').insert({plan_id:linkPlanId,product_id:linkProductId})
+  if(e)setError(e.code==='23505'?'That product is already included in this plan.':e.message)
+  else{setNotice('Product added to plan.');setLinkProductId('');await load()}
+  setSaving(false)
+ }
+ async function removePlanProduct(link){
+  if(!window.confirm('Remove this product from the plan?'))return
+  const {error:e}=await supabase.from('plan_products').delete().eq('id',link.id)
+  if(e)setError(e.message);else{setNotice('Product removed from plan.');await load()}
+ }
  async function remove(row,kind){
   if(!window.confirm('Delete this '+(kind==='access'?'access rule':kind==='products'?'product':kind==='plans'?'pricing plan':'discount code')+' record?'))return
   const table=kind==='access'?'access_rules':kind==='plans'?'pricing_plans':kind
