@@ -9,7 +9,7 @@ const GROUPS=[
  {label:'Community, profiles & feedback',tables:['community_submissions','community_comments','community_ratings','content_reviews','contributor_permissions','user_profiles','user_roles','site_feedback','audit_logs']},
  {label:'Quizzes & assessments',tables:['quizzes','quiz_questions','quiz_options','quiz_answer_keys','quiz_attempts','quiz_attempt_items','quiz_answers']},
  {label:'Student records',tables:['bookmarks','student_notes','student_progress']},
- {label:'Commerce & entitlements',tables:['payments','purchases','subscriptions','user_entitlements','coupon_redemptions']},
+ {label:'Commerce & entitlements',tables:['payments','purchases','plan_purchases','subscriptions','user_entitlements','coupon_redemptions']},
 ]
 function BackupCentre(){
  const [selected,setSelected]=useState(GROUPS.flatMap(group=>group.tables))
