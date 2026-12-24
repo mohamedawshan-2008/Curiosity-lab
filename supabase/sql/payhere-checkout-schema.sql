@@ -98,7 +98,7 @@ BEGIN
     RETURN jsonb_build_object('ok', true, 'refunded', true);
   END IF;
 
-  IF v_payment.status = 'paid' THEN
+  IF v_payment.status IN ('paid', 'refunded') THEN
     RETURN jsonb_build_object('ok', true, 'already_processed', true);
   END IF;
 
