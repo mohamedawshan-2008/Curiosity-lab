@@ -109,7 +109,7 @@ function LearningLibraryManager() {
       setSaving(false)
       return
     }
-    if (sessionUserId) payload.created_by = sessionUserId
+    if (sessionUserId && kind !== 'chapters') payload.created_by = sessionUserId
     const result = editor.id
       ? await supabase.from(config.table).update(payload).eq('id', editor.id)
       : await supabase.from(config.table).insert(payload)
