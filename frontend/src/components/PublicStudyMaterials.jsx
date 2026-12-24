@@ -38,28 +38,23 @@ function PublicStudyMaterials() {
 
   const load = useCallback(async () => {
     setLoading(true); setError('')
-    const [materials, submissions, subjects, courses, chapters, lessons, products] = await Promise.all([
-      supabase.from('study_materials').select('id,title,description,target_type,target_id,resource_type,storage_path,external_url,created_at,view_count').eq('status','published').order('view_count',{ascending:false}).limit(100),
-      supabase.from('community_submissions').select('id,title,author_name,description,category,source_url,external_url,file_path,created_at,view_count,access_type,price').eq('status','published').order('view_count',{ascending:false}).limit(100),
+    const [catalog, subjects, courses, chapters, lessons] = await Promise.all([
+      supabase.rpc('get_public_study_material_catalog'),
       supabase.from('subjects').select('id,name'), supabase.from('courses').select('id,title'),
       supabase.from('chapters').select('id,title'), supabase.from('lessons').select('id,title'),
-      supabase.from('products').select('target_type,target_id,price').eq('status','active').in('target_type',['study_material','community_submission']),
     ])
-    const failed = [materials, submissions, subjects, courses, chapters, lessons, products].find(x => x.error)
+    const failed = [catalog, subjects, courses, chapters, lessons].find(x => x.error)
     if (failed) { setError(failed.error.message); setLoading(false); return }
     const names = {}
     ;(subjects.data||[]).forEach(x => { names[x.id] = x.name })
     ;(courses.data||[]).forEach(x => { names[x.id] = x.title })
     ;(chapters.data||[]).forEach(x => { names[x.id] = x.title })
     ;(lessons.data||[]).forEach(x => { names[x.id] = x.title })
-    const productMap = Object.fromEntries((products.data||[]).map(x => [x.target_type+':'+x.target_id, x]))
-    const combined = [
-      ...(materials.data||[]).map(x => { const product=productMap['study_material:'+x.id]; return {...x,feed_kind:'owner',views:x.view_count||0,access_type:product?'paid':'free',price:product?.price||0} }),
-      ...(submissions.data||[]).map(x => ({...x,feed_kind:'community',views:x.view_count||0,resource_type:'community contribution',access_type:x.access_type||'free',price:x.price||0})),
-    ].sort((a,b)=>(b.views-a.views)||(new Date(b.created_at)-new Date(a.created_at)))
+    const combined = (catalog.data||[]).map(x=>({...x,views:x.view_count||0}))
+      .sort((a,b)=>(b.views-a.views)||(new Date(b.created_at)-new Date(a.created_at)))
     setTargets(names); setRows(combined)
-    const materialIds=(materials.data||[]).map(x=>x.id)
-    const submissionIds=(submissions.data||[]).map(x=>x.id)
+    const materialIds=combined.filter(x=>x.feed_kind==='owner').map(x=>x.id)
+    const submissionIds=combined.filter(x=>x.feed_kind==='community').map(x=>x.id)
     const [mi,ci]=await Promise.all([
       materialIds.length?supabase.from('study_material_interactions').select('id,study_material_id,community_submission_id,interaction_type,rating,comment_text,display_name,created_at').in('study_material_id',materialIds):Promise.resolve({data:[]}),
       submissionIds.length?supabase.from('study_material_interactions').select('id,study_material_id,community_submission_id,interaction_type,rating,comment_text,display_name,created_at').in('community_submission_id',submissionIds):Promise.resolve({data:[]}),
@@ -118,13 +113,18 @@ function PublicStudyMaterials() {
     const {data:allowed,error:accessError}=await supabase.rpc('curiosity_lab_can_access_content',{p_target_type:targetType,p_target_id:row.id})
     if(accessError){setError(accessError.message);setBusy('');return}
     if(!allowed){setError('This is a paid material. Sign in and purchase access from the Pricing page.');setBusy('');return}
+    const table=row.feed_kind==='owner'?'study_materials':'community_submissions'
+    const fields=row.feed_kind==='owner'?'storage_path,external_url':'file_path,external_url'
+    const {data:resource,error:resourceError}=await supabase.from(table).select(fields).eq('id',row.id).single()
+    if(resourceError){setError(resourceError.message);setBusy('');return}
     const args=row.feed_kind==='owner'?{p_study_material_id:row.id,p_community_submission_id:null}:{p_study_material_id:null,p_community_submission_id:row.id}
     const {error:viewError}=await supabase.rpc('record_study_material_view',args)
     if(viewError){setError(viewError.message);setBusy('');return}
-    let url=row.external_url||null
-    if(!url&&row.storage_path){
+    let url=resource.external_url||null
+    const storagePath=row.feed_kind==='owner'?resource.storage_path:resource.file_path
+    if(!url&&storagePath){
       const bucket=row.feed_kind==='owner'?'owner-assets':'community-submissions'
-      const {data,error:linkError}=await supabase.storage.from(bucket).createSignedUrl(row.storage_path,300)
+      const {data,error:linkError}=await supabase.storage.from(bucket).createSignedUrl(storagePath,300)
       if(linkError){setError(linkError.message);setBusy('');return}
       url=data?.signedUrl
     }
@@ -191,7 +191,7 @@ function PublicStudyMaterials() {
         <h2>{row.title}</h2><p>{row.description||'A learning resource from Curiosity Lab.'}</p>
         <small>{row.feed_kind==='owner'?'Curiosity Lab':'Shared by '+row.author_name} · {row.feed_kind==='owner'?(targets[row.target_id]||row.target_type):row.category}</small>
         <span className="pmt-access-label">{row.access_type==='paid'?'Paid · LKR '+Number(row.price||0).toLocaleString():'Free'}</span>
-        <button className="pmt-open" disabled={busy===row.id} onClick={()=>openMaterial(row)}>{busy===row.id?'Preparing…':row.storage_path?'Open / download ↗':'Open resource ↗'}</button>
+        <button className="pmt-open" disabled={busy===row.id} onClick={()=>openMaterial(row)}>{busy===row.id?'Preparing…':'Open resource ↗'}</button>
         <div className="pmt-engagement">
           <button disabled={busy===row.id} onClick={()=>reactTo(row,'like')}>♡ Like · {stats.likes}</button>
           <span>{stats.ratingCount?(stats.ratingSum/stats.ratingCount).toFixed(1)+' / 5 · '+stats.ratingCount+' ratings':'No ratings yet'}</span>
