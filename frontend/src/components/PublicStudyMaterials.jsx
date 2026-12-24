@@ -1,56 +1,209 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import './PublicStudyMaterials.css'
 
+const MAX_FILE_SIZE = 50 * 1024 * 1024
+const ALLOWED_MIME_TYPES = new Set(['application/pdf','image/jpeg','image/png','image/webp','audio/mpeg','audio/wav','audio/ogg','audio/mp4','audio/x-m4a','video/mp4','video/webm','video/quicktime'])
+const EMPTY_SUBMISSION = { title: '', author_name: '', uploader_email: '', description: '', category: 'Anatomy', source_url: '', external_url: '' }
+
+function getVisitorToken() {
+  const key = 'curiosity-lab-material-visitor'
+  try {
+    let token = window.localStorage.getItem(key)
+    if (!token) { token = crypto.randomUUID(); window.localStorage.setItem(key, token) }
+    return token
+  } catch { return crypto.randomUUID() }
+}
+function safeName(name) { return name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '-').slice(-120) || 'material' }
+function validUrl(value) {
+  if (!value.trim()) return true
+  try { return ['http:', 'https:'].includes(new URL(value).protocol) } catch { return false }
+}
+
 function PublicStudyMaterials() {
-  const [rows,setRows]=useState([])
-  const [session,setSession]=useState(null)
-  const [targets,setTargets]=useState({})
-  const [loading,setLoading]=useState(true)
-  const [error,setError]=useState('')
-  const [opening,setOpening]=useState(null)
-  useEffect(()=>{
+  const [rows, setRows] = useState([])
+  const [targets, setTargets] = useState({})
+  const [engagement, setEngagement] = useState({})
+  const [session, setSession] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState('')
+  const [drafts, setDrafts] = useState({})
+  const [commentNames, setCommentNames] = useState({})
+  const [showSubmit, setShowSubmit] = useState(false)
+  const [submission, setSubmission] = useState(EMPTY_SUBMISSION)
+  const [selectedFile, setSelectedFile] = useState(null)
+  const [rightsConfirmed, setRightsConfirmed] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true); setError('')
+    const [materials, submissions, subjects, courses, chapters, lessons] = await Promise.all([
+      supabase.from('study_materials').select('id,title,description,target_type,target_id,resource_type,storage_path,external_url,created_at,view_count').eq('status','published').order('view_count',{ascending:false}).limit(100),
+      supabase.from('community_submissions').select('id,title,author_name,description,category,source_url,external_url,file_path,created_at,view_count').eq('status','published').order('view_count',{ascending:false}).limit(100),
+      supabase.from('subjects').select('id,name'), supabase.from('courses').select('id,title'),
+      supabase.from('chapters').select('id,title'), supabase.from('lessons').select('id,title'),
+    ])
+    const failed = [materials, submissions, subjects, courses, chapters, lessons].find(x => x.error)
+    if (failed) { setError(failed.error.message); setLoading(false); return }
+    const names = {}
+    ;(subjects.data||[]).forEach(x => { names[x.id] = x.name })
+    ;(courses.data||[]).forEach(x => { names[x.id] = x.title })
+    ;(chapters.data||[]).forEach(x => { names[x.id] = x.title })
+    ;(lessons.data||[]).forEach(x => { names[x.id] = x.title })
+    const combined = [
+      ...(materials.data||[]).map(x => ({...x,feed_kind:'owner',views:x.view_count||0})),
+      ...(submissions.data||[]).map(x => ({...x,feed_kind:'community',views:x.view_count||0,resource_type:'community contribution'})),
+    ].sort((a,b)=>(b.views-a.views)||(new Date(b.created_at)-new Date(a.created_at)))
+    setTargets(names); setRows(combined)
+    const materialIds=(materials.data||[]).map(x=>x.id)
+    const submissionIds=(submissions.data||[]).map(x=>x.id)
+    const [mi,ci]=await Promise.all([
+      materialIds.length?supabase.from('study_material_interactions').select('id,study_material_id,community_submission_id,interaction_type,rating,comment_text,display_name,created_at').in('study_material_id',materialIds):Promise.resolve({data:[]}),
+      submissionIds.length?supabase.from('study_material_interactions').select('id,study_material_id,community_submission_id,interaction_type,rating,comment_text,display_name,created_at').in('community_submission_id',submissionIds):Promise.resolve({data:[]}),
+    ])
+    const grouped={}
+    ;[...(mi.data||[]),...(ci.data||[])].forEach(item=>{
+      const id=item.study_material_id||item.community_submission_id
+      grouped[id]||={likes:0,ratingSum:0,ratingCount:0,comments:[]}
+      if(item.interaction_type==='like')grouped[id].likes++
+      if(item.interaction_type==='rating'){grouped[id].ratingSum+=item.rating;grouped[id].ratingCount++}
+      if(item.interaction_type==='comment')grouped[id].comments.push(item)
+    })
+    setEngagement(grouped); setLoading(false)
+  }, [])
+
+  useEffect(() => {
     let active=true
-    async function load(){
-      const [materials,subjects,courses,chapters,lessons]=await Promise.all([
-        supabase.from('study_materials').select('*').eq('status','published').order('display_order').order('created_at',{ascending:false}),
-        supabase.from('subjects').select('id,name'),
-        supabase.from('courses').select('id,title'),
-        supabase.from('chapters').select('id,title'),
-        supabase.from('lessons').select('id,title'),
-      ])
-      if(!active)return
-      const failed=[materials,subjects,courses,chapters,lessons].find(r=>r.error)
-      if(failed)setError(failed.error.message)
-      else{
-        const names={}
-        ;(subjects.data||[]).forEach(x=>names[x.id]=x.name)
-        ;(courses.data||[]).forEach(x=>names[x.id]=x.title)
-        ;(chapters.data||[]).forEach(x=>names[x.id]=x.title)
-        ;(lessons.data||[]).forEach(x=>names[x.id]=x.title)
-        setTargets(names);setRows(materials.data||[])
-      }
-      setLoading(false)
-    }
-    load()
     supabase.auth.getSession().then(({data})=>{if(active)setSession(data.session)})
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{if(active){setSession(next);window.setTimeout(()=>{if(active)load()},0)}})
-    return()=>{active=false;subscription.unsubscribe()}
-  },[])
-  async function signIn(){const {error:e}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.href,queryParams:{prompt:'select_account'}}});if(e)setError(e.message)}
-  async function openFile(row){
-    if(row.external_url){window.open(row.external_url,'_blank','noopener,noreferrer');return}
-    if(!row.storage_path)return
-    setOpening(row.id);setError('')
-    const {data,error:linkError}=await supabase.storage.from('owner-assets').createSignedUrl(row.storage_path,300)
-    if(linkError)setError(linkError.message)
-    else if(data?.signedUrl)window.open(data.signedUrl,'_blank','noopener,noreferrer')
-    setOpening(null)
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{if(active)setSession(next)})
+    load()
+    return ()=>{active=false;subscription.unsubscribe()}
+  },[load])
+
+  function changeSubmission(key,value){setSubmission(v=>({...v,[key]:value}))}
+
+  async function submitMaterial(event){
+    event.preventDefault();setError('');setNotice('')
+    if(!rightsConfirmed){setError('Please confirm that you own this material or have permission to share it.');return}
+    if(!submission.title.trim()||!submission.author_name.trim()||!submission.uploader_email.trim()||!submission.description.trim()){setError('Complete the title, display name, email and description.');return}
+    if(!validUrl(submission.source_url)||!validUrl(submission.external_url)){setError('Enter valid http or https links.');return}
+    if(!selectedFile&&!submission.external_url.trim()){setError('Attach a file or provide an external resource URL.');return}
+    if(selectedFile&&(!ALLOWED_MIME_TYPES.has(selectedFile.type)||selectedFile.size>MAX_FILE_SIZE)){setError('Use an allowed PDF, image, audio or video file up to 50 MB.');return}
+    setBusy('submit')
+    let filePath=null
+    if(selectedFile){
+      const id=crypto.randomUUID()
+      filePath='public-inbox/'+id+'/'+safeName(selectedFile.name)
+      const {error:uploadError}=await supabase.storage.from('community-submissions').upload(filePath,selectedFile,{contentType:selectedFile.type,cacheControl:'3600',upsert:false})
+      if(uploadError){setError('Upload failed: '+uploadError.message);setBusy('');return}
+    }
+    const payload={
+      title:submission.title.trim(),author_name:submission.author_name.trim(),description:submission.description.trim(),
+      category:submission.category,source_url:submission.source_url.trim()||null,external_url:submission.external_url.trim()||null,
+      file_path:filePath,uploader_email:submission.uploader_email.trim(),licence_status:'original_or_permission_granted',
+      status:'pending',user_id:session?.user?.id||null,
+    }
+    const {error:insertError}=await supabase.from('community_submissions').insert(payload)
+    if(insertError)setError(insertError.message)
+    else{setSubmission(EMPTY_SUBMISSION);setSelectedFile(null);setRightsConfirmed(false);setShowSubmit(false);setNotice('Thank you! Your material has been sent to the owner for review. It will appear in the library only after approval.')}
+    setBusy('')
   }
-  return <section className="public-materials"><header className="pmt-hero"><span className="eyebrow">YOUR LEARNING TOOLKIT</span><h1>Study Materials</h1><p>Explore published notes, documents and useful learning resources.</p>{!session&&<button className="pmt-signin" onClick={signIn}>Sign in to access purchased materials</button>}</header>
-    {error&&<div className="pmt-error">{error}</div>}
-    {loading?<div className="pmt-empty">Loading published resources…</div>:rows.length===0?<div className="pmt-empty">No published study materials are available yet.</div>:<div className="pmt-grid">{rows.map(row=><article className="pmt-card" key={row.id}><span className="pmt-type">{row.resource_type.replace('_',' ')}</span><h2>{row.title}</h2><p>{row.description||'A learning resource from Curiosity Lab.'}</p><small>For: {targets[row.target_id]||row.target_type}</small><button disabled={opening===row.id} onClick={()=>openFile(row)}>{opening===row.id?'Preparing…':row.storage_path?'Open / download ↗':'Open resource ↗'}</button></article>)}</div>}
-    <p className="pmt-footnote">Some resources may require an active purchase or entitlement. Access is checked securely when a file is opened.</p>
+
+  async function openMaterial(row){
+    setBusy(row.id);setError('');setNotice('')
+    if(row.feed_kind==='owner'){
+      const {data:allowed,error:accessError}=await supabase.rpc('curiosity_lab_can_access_content',{p_target_type:'study_material',p_target_id:row.id})
+      if(accessError){setError(accessError.message);setBusy('');return}
+      if(!allowed){setError(session?'This is a paid material. Purchase access from the Pricing page.':'This material requires purchase. Sign in to check your access or visit Pricing.');setBusy('');return}
+    }
+    const args=row.feed_kind==='owner'?{p_study_material_id:row.id,p_community_submission_id:null}:{p_study_material_id:null,p_community_submission_id:row.id}
+    const {error:viewError}=await supabase.rpc('record_study_material_view',args)
+    if(viewError){setError(viewError.message);setBusy('');return}
+    let url=row.external_url||null
+    if(!url&&row.storage_path){
+      const bucket=row.feed_kind==='owner'?'owner-assets':'community-submissions'
+      const {data,error:linkError}=await supabase.storage.from(bucket).createSignedUrl(row.storage_path,300)
+      if(linkError){setError(linkError.message);setBusy('');return}
+      url=data?.signedUrl
+    }
+    if(url)window.open(url,'_blank','noopener,noreferrer')
+    setRows(v=>v.map(x=>x.id===row.id?{...x,views:x.views+1}:x).sort((a,b)=>(b.views-a.views)||(new Date(b.created_at)-new Date(a.created_at))))
+    setBusy('')
+  }
+
+  async function reactTo(row,type,value=null){
+    setBusy(row.id);setError('');setNotice('')
+    const {error:insertError}=await supabase.from('study_material_interactions').insert({
+      study_material_id:row.feed_kind==='owner'?row.id:null,
+      community_submission_id:row.feed_kind==='community'?row.id:null,
+      interaction_type:type,rating:value,visitor_token:getVisitorToken(),user_id:session?.user?.id||null,
+    })
+    if(insertError)setError(insertError.code==='23505'?(type==='like'?'You have already liked this material.':'You have already rated this material.'):insertError.message)
+    else{setNotice(type==='like'?'You liked this material.':'Thanks for rating this material.');await load()}
+    setBusy('')
+  }
+
+  async function comment(row){
+    const commentText=(drafts[row.id]||'').trim()
+    const displayName=(commentNames[row.id]||session?.user?.user_metadata?.full_name||session?.user?.email?.split('@')[0]||'').trim()
+    if(!displayName||!commentText){setError('Enter your name and a comment.');return}
+    if(!session){setError('Sign in with Google before posting a comment.');return}
+    setBusy(row.id);setError('');setNotice('')
+    const {error:commentError}=await supabase.from('study_material_interactions').insert({
+      study_material_id:row.feed_kind==='owner'?row.id:null,
+      community_submission_id:row.feed_kind==='community'?row.id:null,
+      interaction_type:'comment',comment_text:commentText,display_name:displayName,
+      visitor_token:getVisitorToken(),user_id:session.user.id,
+    })
+    if(commentError)setError(commentError.message)
+    else{setDrafts(v=>({...v,[row.id]:''}));setNotice('Comment posted.');await load()}
+    setBusy('')
+  }
+
+  return <section className="public-materials">
+    <header className="pmt-hero">
+      <span className="eyebrow">YOUR LEARNING TOOLKIT</span><h1>Study Materials</h1>
+      <p>One shared library for Curiosity Lab resources and materials submitted by the community. Popular resources appear first.</p>
+      <button className="pmt-submit-toggle" onClick={()=>setShowSubmit(v=>!v)}>{showSubmit?'Close submission form':'＋ Send a study material'}</button>
+      {showSubmit&&<form className="pmt-submit-form" onSubmit={submitMaterial}>
+        <h2>Submit a material for review</h2><p>Your submission is private until the owner reviews and publishes it.</p>
+        <label>Material title<input maxLength="160" required value={submission.title} onChange={e=>changeSubmission('title',e.target.value)}/></label>
+        <div className="pmt-form-grid">
+          <label>Your display name<input maxLength="80" required value={submission.author_name} onChange={e=>changeSubmission('author_name',e.target.value)}/></label>
+          <label>Email address<input type="email" maxLength="254" required value={submission.uploader_email} onChange={e=>changeSubmission('uploader_email',e.target.value)}/></label>
+          <label>Category<select value={submission.category} onChange={e=>changeSubmission('category',e.target.value)}>{['Anatomy','Biology','Physics','Chemistry','Technology','General Science','Other'].map(x=><option key={x}>{x}</option>)}</select></label>
+        </div>
+        <label>Description<textarea rows="3" maxLength="3000" required value={submission.description} onChange={e=>changeSubmission('description',e.target.value)}/></label>
+        <label>Upload a file<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.mov,application/pdf,image/jpeg,image/png,image/webp,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,video/mp4,video/webm,video/quicktime" onChange={e=>setSelectedFile(e.target.files?.[0]||null)}/><small>{selectedFile?selectedFile.name:'PDF, image, audio or video · maximum 50 MB'}</small></label>
+        <label>External resource URL (optional)<input type="url" value={submission.external_url} onChange={e=>changeSubmission('external_url',e.target.value)} placeholder="https://…"/></label>
+        <label>Source / reference URL (optional)<input type="url" value={submission.source_url} onChange={e=>changeSubmission('source_url',e.target.value)} placeholder="https://…"/></label>
+        <label className="pmt-rights"><input type="checkbox" checked={rightsConfirmed} onChange={e=>setRightsConfirmed(e.target.checked)}/> I confirm this is my original work or I have permission to share it.</label>
+        <button type="submit" disabled={busy==='submit'}>{busy==='submit'?'Sending…':'Send to owner for review'}</button>
+      </form>}
+    </header>
+    {error&&<div className="pmt-error" role="alert">{error}</div>}{notice&&<div className="pmt-notice" role="status">{notice}</div>}
+    {loading?<div className="pmt-empty">Loading the shared material library…</div>:rows.length===0?<div className="pmt-empty">No published study materials yet. You can be the first to share one.</div>:<div className="pmt-grid">{rows.map(row=>{
+      const stats=engagement[row.id]||{likes:0,ratingSum:0,ratingCount:0,comments:[]}
+      return <article className="pmt-card" key={row.feed_kind+row.id}>
+        <div className="pmt-card-top"><span className="pmt-type">{row.resource_type?.replace('_',' ')||'resource'}</span><small>◉ {(row.views||0).toLocaleString()} views</small></div>
+        <h2>{row.title}</h2><p>{row.description||'A learning resource from Curiosity Lab.'}</p>
+        <small>{row.feed_kind==='owner'?'Curiosity Lab':'Shared by '+row.author_name} · {row.feed_kind==='owner'?(targets[row.target_id]||row.target_type):row.category}</small>
+        <button className="pmt-open" disabled={busy===row.id} onClick={()=>openMaterial(row)}>{busy===row.id?'Preparing…':row.storage_path?'Open / download ↗':'Open resource ↗'}</button>
+        <div className="pmt-engagement">
+          <button disabled={busy===row.id} onClick={()=>reactTo(row,'like')}>♡ Like · {stats.likes}</button>
+          <span>{stats.ratingCount?(stats.ratingSum/stats.ratingCount).toFixed(1)+' / 5 · '+stats.ratingCount+' ratings':'No ratings yet'}</span>
+          <div className="pmt-rate">{[1,2,3,4,5].map(n=><button key={n} disabled={busy===row.id} onClick={()=>reactTo(row,'rating',n)} aria-label={'Rate '+n+' out of 5'}>{n}★</button>)}</div>
+        </div>
+        <div className="pmt-comments"><strong>Comments ({stats.comments.length})</strong>
+          {stats.comments.map(c=><div className="pmt-comment" key={c.id}><b>{c.display_name}</b><p>{c.comment_text}</p><small>{new Date(c.created_at).toLocaleDateString()}</small></div>)}
+          <input value={commentNames[row.id]??(session?.user?.user_metadata?.full_name||'')} onChange={e=>setCommentNames(v=>({...v,[row.id]:e.target.value}))} placeholder="Your name"/>
+          <textarea rows="2" value={drafts[row.id]||''} onChange={e=>setDrafts(v=>({...v,[row.id]:e.target.value}))} placeholder={session?'Write a comment…':'Sign in to comment'}/>
+          <button className="pmt-comment-submit" disabled={busy===row.id||!(drafts[row.id]||'').trim()||!session} onClick={()=>comment(row)}>Post comment</button>
+        </div>
+      </article>
+    })}</div>}
+    <p className="pmt-footnote">Community submissions are reviewed by the owner before publication. User-submitted material is provided by its uploader; please verify accuracy and respect copyright.</p>
   </section>
 }
 export default PublicStudyMaterials
