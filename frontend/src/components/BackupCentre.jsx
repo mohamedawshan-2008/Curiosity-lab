@@ -2,15 +2,17 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import './OwnerTools.css'
 
-const PRIMARY_KEYS={subjects:'id',courses:'id',chapters:'id',lessons:'id',study_materials:'id',access_rules:'id',products:'id',pricing_plans:'id',plan_products:'id',discounts:'id',anatomy_terms:'number',community_submissions:'id',community_comments:'id',community_ratings:'id',content_reviews:'id',site_feedback:'id',app_content:'content_key',contributor_permissions:'user_id',user_profiles:'id',user_roles:'user_id'}
+const PRIMARY_KEYS={access_rules:'id',anatomy_terms:'number',app_content:'content_key',audit_logs:'id',bookmarks:'id',chapters:'id',community_comments:'id',community_ratings:'id',community_submissions:'id',content_reviews:'id',contributor_permissions:'user_id',coupon_redemptions:'id',courses:'id',discounts:'id',lessons:'id',payments:'id',plan_products:'id',pricing_plans:'id',products:'id',purchases:'id',quiz_answer_keys:'id',quiz_answers:'id',quiz_attempt_grading_keys:'attempt_item_id',quiz_attempt_items:'id',quiz_attempts:'id',quiz_options:'id',quiz_questions:'id',quizzes:'id',site_feedback:'id',student_notes:'id',student_progress:'id',study_materials:'id',subjects:'id',subscriptions:'id',user_entitlements:'id',user_profiles:'id',user_roles:'user_id'}
 const GROUPS=[
- {label:'Learning content',tables:['subjects','courses','chapters','lessons','study_materials','access_rules','products','pricing_plans','plan_products','discounts']},
+ {label:'Learning content & access',tables:['subjects','courses','chapters','lessons','study_materials','access_rules','products','pricing_plans','plan_products','discounts']},
  {label:'Anatomy dictionary',tables:['anatomy_terms']},
- {label:'Community & feedback',tables:['community_submissions','community_comments','community_ratings','content_reviews','site_feedback']},
- {label:'Platform settings',tables:['app_content','contributor_permissions','user_profiles','user_roles']},
+ {label:'Community, profiles & feedback',tables:['community_submissions','community_comments','community_ratings','content_reviews','contributor_permissions','user_profiles','user_roles','site_feedback','audit_logs']},
+ {label:'Quizzes & assessments',tables:['quizzes','quiz_questions','quiz_options','quiz_answer_keys','quiz_attempts','quiz_attempt_items','quiz_answers','quiz_attempt_grading_keys']},
+ {label:'Student records',tables:['bookmarks','student_notes','student_progress']},
+ {label:'Commerce & entitlements',tables:['payments','purchases','subscriptions','user_entitlements','coupon_redemptions']},
 ]
 function BackupCentre(){
- const [selected,setSelected]=useState(['subjects','courses','chapters','lessons','study_materials','access_rules','products','pricing_plans','plan_products','discounts','anatomy_terms','community_submissions','community_comments','community_ratings','content_reviews','site_feedback','app_content','contributor_permissions','user_profiles','user_roles'])
+ const [selected,setSelected]=useState(GROUPS.flatMap(group=>group.tables))
  const [busy,setBusy]=useState(false)
  const [progress,setProgress]=useState('')
  const [error,setError]=useState('')
@@ -41,7 +43,7 @@ function BackupCentre(){
   setProgress('');setBusy(false)
  }
  return <section className="ot-wrap"><header className="ot-heading"><div><span className="owner-kicker">DATA SAFETY</span><h2>Backup Centre</h2><p>Export platform records into a downloadable JSON backup.</p></div></header>
-  <div className="ot-backup-warning">This export includes selected database rows and storage paths. It does not download the actual files stored in Supabase Storage. Keep backup files private because some tables contain contributor and visitor information.</div>
+  <div className="ot-backup-warning">This export includes selected database rows and storage paths, including student and payment records. It does not download actual files stored in Supabase Storage. Keep backup files private and encrypted.</div>
   {error&&<div className="am-message am-error">{error}</div>}{notice&&<div className="am-message am-success">{notice}</div>}
   <div className="ot-backup-groups">{GROUPS.map(group=><div className="ot-panel" key={group.label}><div className="ot-panel-title"><h3>{group.label}</h3><button className="ot-select-all" onClick={()=>setSelected(v=>group.tables.every(t=>v.includes(t))?v.filter(t=>!group.tables.includes(t)):[...new Set([...v,...group.tables])])}>{group.tables.every(t=>selected.includes(t))?'Deselect group':'Select group'}</button></div><div className="ot-table-checks">{group.tables.map(table=><label key={table}><input type="checkbox" checked={selected.includes(table)} onChange={()=>toggle(table)}/><span>{table}</span></label>)}</div></div>)}</div>
   <div className="ot-backup-footer"><span>{selected.length} tables selected</span><button className="am-primary" disabled={busy||!selected.length} onClick={exportBackup}>{busy?'Preparing backup…':'↓ Export JSON backup'}</button></div>
