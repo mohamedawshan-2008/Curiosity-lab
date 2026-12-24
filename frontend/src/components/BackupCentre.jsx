@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import './OwnerTools.css'
 
-const PRIMARY_KEYS={access_rules:'id',anatomy_terms:'number',app_content:'content_key',audit_logs:'id',bookmarks:'id',chapters:'id',community_comments:'id',community_ratings:'id',community_submissions:'id',content_reviews:'id',contributor_permissions:'user_id',coupon_redemptions:'id',courses:'id',discounts:'id',lessons:'id',payments:'id',plan_products:'id',pricing_plans:'id',products:'id',purchases:'id',quiz_answer_keys:'id',quiz_answers:'id',quiz_attempt_items:'id',quiz_attempts:'id',quiz_options:'id',quiz_questions:'id',quizzes:'id',site_feedback:'id',student_notes:'id',student_progress:'id',study_materials:'id',subjects:'id',subscriptions:'id',user_entitlements:'id',user_profiles:'id',user_roles:'user_id'}
+const PRIMARY_KEYS={access_rules:'id',anatomy_terms:'number',app_content:'content_key',audit_logs:'id',bookmarks:'id',chapters:'id',community_comments:'id',community_ratings:'id',community_submissions:'id',content_reviews:'id',contributor_permissions:'user_id',coupon_redemptions:'id',courses:'id',creator_earnings:'id',creator_marketplace_settings:'id',creator_withdrawal_requests:'id',discounts:'id',lessons:'id',payments:'id',plan_products:'id',pricing_plans:'id',products:'id',purchases:'id',quiz_answer_keys:'id',quiz_answers:'id',quiz_attempt_items:'id',quiz_attempts:'id',quiz_options:'id',quiz_questions:'id',quizzes:'id',site_feedback:'id',student_notes:'id',student_progress:'id',study_material_interaction_identities:'interaction_id',study_material_interactions:'id',study_materials:'id',subjects:'id',subscriptions:'id',user_entitlements:'id',user_profiles:'id',user_roles:'user_id'}
 const GROUPS=[
  {label:'Learning content & access',tables:['subjects','courses','chapters','lessons','study_materials','access_rules','products','pricing_plans','plan_products','discounts']},
  {label:'Anatomy dictionary',tables:['anatomy_terms']},
- {label:'Community, profiles & feedback',tables:['community_submissions','community_comments','community_ratings','content_reviews','contributor_permissions','user_profiles','user_roles','site_feedback','audit_logs']},
+ {label:'Community, profiles & feedback',tables:['community_submissions','community_comments','community_ratings','content_reviews','contributor_permissions','study_material_interactions','study_material_interaction_identities','site_feedback','user_profiles','user_roles','audit_logs']},
+ {label:'Creator marketplace & payouts',tables:['creator_marketplace_settings','creator_earnings','creator_withdrawal_requests']},
  {label:'Quizzes & assessments',tables:['quizzes','quiz_questions','quiz_options','quiz_answer_keys','quiz_attempts','quiz_attempt_items','quiz_answers']},
  {label:'Student records',tables:['bookmarks','student_notes','student_progress']},
  {label:'Commerce & entitlements',tables:['payments','purchases','plan_purchases','subscriptions','user_entitlements','coupon_redemptions']},
@@ -27,10 +28,13 @@ function BackupCentre(){
     const table=selected[i];setProgress('Exporting '+table+' ('+(i+1)+'/'+selected.length+')…')
     let start=0;const batchSize=1000;const rows=[]
     while(true){
-     const {data,error:e}=await supabase.from(table).select('*').order(PRIMARY_KEYS[table],{ascending:true}).range(start,start+batchSize-1)
-     if(e)throw new Error(table+': '+e.message)
+     const response=table==='community_submissions'
+      ? await supabase.rpc('curiosity_lab_get_owner_community_submissions')
+      : await supabase.from(table).select('*').order(PRIMARY_KEYS[table],{ascending:true}).range(start,start+batchSize-1)
+     const data=response.data
+     if(response.error)throw new Error(table+': '+response.error.message)
      rows.push(...(data||[]))
-     if(!data||data.length<batchSize)break
+     if(table==='community_submissions'||!data||data.length<batchSize)break
      start+=batchSize
     }
     backup.tables[table]=rows
