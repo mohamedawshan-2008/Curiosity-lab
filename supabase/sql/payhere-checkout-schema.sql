@@ -55,10 +55,6 @@ DECLARE
   v_product_id uuid;
   v_product_ids uuid[];
 BEGIN
-  IF current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role' THEN
-    RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
-  END IF;
-
   SELECT * INTO v_payment
   FROM public.payments
   WHERE id = p_payment_id AND provider = 'payhere'
