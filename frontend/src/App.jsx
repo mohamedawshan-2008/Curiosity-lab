@@ -43,14 +43,6 @@ function App() {
     }
   }, [])
 
-  useEffect(() => {
-    if (session?.user?.email && session.user.email.toLowerCase() !== OWNER_EMAIL) {
-      supabase.auth.signOut()
-      setSession(null)
-      setPage('Home')
-      setAuthMessage('This Google account is not authorised to access Owner Studio.')
-    }
-  }, [session])
 
   async function handleOwnerLogin() {
     setAuthMessage('')
