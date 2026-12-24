@@ -90,6 +90,15 @@ function PublicStudyMaterials({ onSignIn }) {
     if(isPaid&&!session){setError('Sign in with Google before submitting a paid material so your creator earnings can be assigned to your account.');return}
     if(isPaid&&(!Number.isFinite(requestedPrice)||requestedPrice<=0)){setError('Enter a valid price greater than zero.');return}
     if(isPaid&&(creatorSettings?.owner_commission_percent==null||creatorSettings?.minimum_material_price_lkr==null)){setError('Paid submissions are not available until the owner configures marketplace terms.');return}
+    if(isPaid){
+      const {data:latestTerms,error:termsError}=await supabase.from('creator_marketplace_settings').select('owner_commission_percent,minimum_material_price_lkr').eq('id',1).maybeSingle()
+      if(termsError){setError(termsError.message);return}
+      if(Number(latestTerms?.owner_commission_percent)!==Number(creatorSettings.owner_commission_percent)||Number(latestTerms?.minimum_material_price_lkr)!==Number(creatorSettings.minimum_material_price_lkr)){
+        setCreatorSettings(latestTerms||null)
+        setError('The marketplace terms changed while you were preparing this submission. Review the updated commission and minimum price, then submit again.')
+        return
+      }
+    }
     if(isPaid&&requestedPrice<Number(creatorSettings.minimum_material_price_lkr)){setError('The minimum allowed material price is LKR '+Number(creatorSettings.minimum_material_price_lkr).toLocaleString()+'.');return}
     if(!submission.title.trim()||!submission.author_name.trim()||!submission.uploader_email.trim()||!submission.description.trim()){setError('Complete the title, display name, email and description.');return}
     if(!validUrl(submission.source_url)||!validUrl(submission.external_url)){setError('Enter valid http or https links.');return}
