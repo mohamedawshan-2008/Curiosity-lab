@@ -42,3 +42,11 @@ The PayHere checkout integration is implemented, but real payment processing sti
 - [ ] Owner Studio sign-in and owner-only access
 
 The first Netlify deployment should be treated as a review/staging deployment. Do not switch a custom domain or replace the existing public site until the owner has reviewed and approved it.
+
+## Supabase sign-in redirect
+
+After Netlify creates the review URL, open Supabase Dashboard → Authentication → URL Configuration and add the exact Netlify origin to the allowed Redirect URLs, for example:
+
+`https://your-review-site.netlify.app/**`
+
+Keep the existing production and local redirect entries. Google OAuth's provider callback remains the Supabase Auth callback URL; do not replace it with the Netlify URL.
