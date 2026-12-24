@@ -19,7 +19,7 @@ const modules = [
   { id: 'contributors', icon: '♧', label: 'Contributor Access', detail: 'Approve and manage contributors' },
   { id: 'design', icon: '✳', label: 'Design Studio', detail: 'Site content and visitor feedback' },
   { id: 'pricing', icon: '¤', label: 'Pricing & Access', detail: 'Products, plans and free / paid rules' },
-  { id: 'backups', icon: '▣', label: 'Backup Centre', detail: 'Data export and recovery' },
+  { id: 'backups', icon: '▣', label: 'Backup Centre', detail: 'Download platform backups' },
 ]
 
 function OwnerStudio({ session, isOwner, authLoading, loginLoading, onLogin, onLogout }) {
