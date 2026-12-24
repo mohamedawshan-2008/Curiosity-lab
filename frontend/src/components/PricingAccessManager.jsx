@@ -1,4 +1,4 @@
-import { useCallback,useEffect,useMemo,useState } from 'react'
+import { useCallback,useEffect,useState } from 'react'
 import { supabase } from '../lib/supabase'
 import './OwnerTools.css'
 
@@ -30,7 +30,6 @@ function PricingAccessManager(){
   setLoading(false)
  },[])
  useEffect(()=>{load()},[load])
- const targetOptions=useMemo(()=>TARGETS.flatMap(([type])=>(items.targets[type]||[]).map(x=>({...x,type}))),[items.targets])
  function startNew(){
   setError('');setNotice('')
   if(tab==='access')setEditor({kind:'access',id:null,values:{target_type:'course',target_id:'',access_type:'paid',is_active:true,preview_config:'{}'}})
