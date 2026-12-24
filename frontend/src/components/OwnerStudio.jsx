@@ -22,7 +22,7 @@ const modules = [
   { id: 'feedback', icon: '✉', label: 'Feedback & Reviews', detail: 'See website feedback, ratings and material comments' },
   { id: 'creator-marketplace', icon: '¤', label: 'Creator Marketplace', detail: 'Set commission, minimum prices and withdrawals' },
   { id: 'contributors', icon: '♧', label: 'Contributor Access', detail: 'Approve and manage contributors' },
-  { id: 'design', icon: '✳', label: 'Design Studio', detail: 'Site content and visitor feedback' },
+  { id: 'design', icon: '✳', label: 'Design Studio', detail: 'Site content and appearance' },
   { id: 'pricing', icon: '¤', label: 'Pricing & Access', detail: 'Products, plans and free / paid rules' },
   { id: 'payments', icon: '＄', label: 'Payments', detail: 'Monitor PayHere transactions and orders' },
   { id: 'backups', icon: '▣', label: 'Backup Centre', detail: 'Download platform backups' },
