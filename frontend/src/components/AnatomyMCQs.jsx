@@ -8,17 +8,11 @@ const TOPICS = [
   { value: 'similarity', label: 'Similarities' },
   { value: 'difference', label: 'Differences' },
 ]
-const DIFFICULTIES = [
-  { value: 'easy', label: 'Easy' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'hard', label: 'Hard' },
-]
+const DIFFICULTY_LABELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }
 
 function AnatomyMCQs() {
   const [facets, setFacets] = useState([])
   const [chapter, setChapter] = useState('')
-  const [category, setCategory] = useState('')
-  const [difficulty, setDifficulty] = useState('')
   const [level, setLevel] = useState(0)
   const [search, setSearch] = useState('')
   const [rows, setRows] = useState([])
@@ -40,8 +34,6 @@ function AnatomyMCQs() {
         setFacets(list)
         if (list.length) {
           setChapter(list[0].chapter)
-          setCategory(list[0].category)
-          setDifficulty(list[0].difficulty)
           setLevel(Number(list[0].level_number))
         }
       }
@@ -52,31 +44,12 @@ function AnatomyMCQs() {
   }, [])
 
   const chapters = useMemo(() => [...new Set(facets.map(x => x.chapter))], [facets])
-  const categories = useMemo(() => [...new Set(facets.filter(x => x.chapter === chapter).map(x => x.category))], [facets, chapter])
-  const difficulties = useMemo(() => [...new Set(facets.filter(x => x.chapter === chapter && x.category === category).map(x => x.difficulty))], [facets, chapter, category])
-  const levels = useMemo(() => facets.filter(x => x.chapter === chapter && x.category === category && x.difficulty === difficulty), [facets, chapter, category, difficulty])
+  const levels = useMemo(() => facets.filter(x => x.chapter === chapter), [facets, chapter])
   const selectedLevel = levels.find(x => Number(x.level_number) === Number(level))
 
   function changeChapter(value) {
     const first = facets.find(x => x.chapter === value)
     setChapter(value)
-    setCategory(first?.category || '')
-    setDifficulty(first?.difficulty || '')
-    setLevel(Number(first?.level_number || 0))
-    setAnswers({})
-    setResults({})
-  }
-  function changeCategory(value) {
-    const first = facets.find(x => x.chapter === chapter && x.category === value)
-    setCategory(value)
-    setDifficulty(first?.difficulty || '')
-    setLevel(Number(first?.level_number || 0))
-    setAnswers({})
-    setResults({})
-  }
-  function changeDifficulty(value) {
-    const first = facets.find(x => x.chapter === chapter && x.category === category && x.difficulty === value)
-    setDifficulty(value)
     setLevel(Number(first?.level_number || 0))
     setAnswers({})
     setResults({})
@@ -88,15 +61,15 @@ function AnatomyMCQs() {
   }
 
   useEffect(() => {
-    if (!chapter || !category || !difficulty || !level) return
+    if (!chapter || !level) return
     let active = true
     async function load() {
       setLoading(true)
       setError('')
       const { data, error: queryError } = await supabase.rpc('get_public_anatomy_mcqs_by_level', {
         p_chapter: chapter,
-        p_category: category,
-        p_difficulty: difficulty,
+        p_category: null,
+        p_difficulty: null,
         p_level: level,
         p_search: search.trim() || null,
       })
@@ -107,7 +80,7 @@ function AnatomyMCQs() {
     }
     load()
     return () => { active = false }
-  }, [chapter, category, difficulty, level, search])
+  }, [chapter, level, search])
 
   async function checkAnswer(row) {
     const optionId = answers[row.question_id]
@@ -127,26 +100,26 @@ function AnatomyMCQs() {
     <header className="amq-hero">
       <span className="eyebrow">ANATOMY KNOWLEDGE CHECK</span>
       <h1>Anatomy MCQs</h1>
-      <p>Choose a chapter, category and difficulty, then work through levels of ten questions. Your dictionary and MCQ practice are separate pages.</p>
+      <p>This is a separate practice page from the Anatomy Dictionary. Select a chapter and a level. Each level contains exactly ten questions; category and difficulty are shown on every question.</p>
       <div className="amq-level-controls">
         <label>Chapter<select value={chapter} onChange={e => changeChapter(e.target.value)} disabled={loadingFacets}><option value="">Choose chapter</option>{chapters.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
-        <label>Category<select value={category} onChange={e => changeCategory(e.target.value)} disabled={!categories.length}><option value="">Choose category</option>{categories.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
-        <label>Difficulty<select value={difficulty} onChange={e => changeDifficulty(e.target.value)} disabled={!difficulties.length}><option value="">Choose difficulty</option>{DIFFICULTIES.filter(x => difficulties.includes(x.value)).map(x => <option key={x.value} value={x.value}>{x.label}</option>)}</select></label>
-        <label>Level<select value={level || ''} onChange={e => changeLevel(e.target.value)} disabled={!levels.length}><option value="">Choose level</option>{levels.map(x => <option key={x.level_number} value={x.level_number}>Level {x.level_number} · {x.question_count}/10 MCQs</option>)}</select></label>
+        <label>Level<select value={level || ''} onChange={e => changeLevel(e.target.value)} disabled={!levels.length}><option value="">Choose level</option>{levels.map(x => <option key={x.level_number} value={x.level_number}>Level {x.level_number} · 10 MCQs</option>)}</select></label>
       </div>
       <div className="amq-controls">
         <input value={search} onChange={e => { setSearch(e.target.value); setAnswers({}); setResults({}) }} placeholder="Search within this level…" aria-label="Search this MCQ level" />
       </div>
     </header>
     {error && <div className="amq-message error" role="alert">{error}</div>}
-    {loadingFacets ? <div className="amq-empty">Loading chapters and levels…</div> : !facets.length ? <div className="amq-empty">No published MCQ levels are available yet.</div> : loading ? <div className="amq-empty">Loading this level…</div> : rows.length === 0 ? <div className="amq-empty">No questions match this search in the selected level.</div> : <>
-      <div className="amq-results-head"><span>{chapter} · {category} · {difficulty}</span><span>Level {level} · {rows.length} of 10 questions</span></div>
+    {loadingFacets ? <div className="amq-empty">Loading chapters and levels…</div> : !facets.length ? <div className="amq-empty">No complete ten-question levels are available yet.</div> : loading ? <div className="amq-empty">Loading this level…</div> : rows.length === 0 ? <div className="amq-empty">No questions match this search in the selected level.</div> : <>
+      <div className="amq-results-head"><span>{chapter}</span><span>Level {level} · {rows.length} of 10 questions</span></div>
       <div className="amq-question-list">
         {rows.map((row,index) => {
           const result = results[row.question_id]
           return <article className="amq-question-card" key={row.question_id}>
             <div className="amq-card-meta">
               <span className="amq-topic">{TOPICS.find(x => x.value === row.question_topic)?.label || 'Anatomy MCQ'}</span>
+              <span>{row.category}</span>
+              <span className={'amq-difficulty-tag '+row.difficulty}>{DIFFICULTY_LABELS[row.difficulty] || row.difficulty}</span>
               <span>Question {index + 1} of {rows.length}</span>
             </div>
             <div className="amq-term"><strong>{row.latin_term}</strong><span>{row.english_term}</span></div>
