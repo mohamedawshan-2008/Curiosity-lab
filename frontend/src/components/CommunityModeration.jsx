@@ -20,8 +20,6 @@ function CommunityModeration() {
   const [review, setReview] = useState(null)
   const [note, setNote] = useState('')
   const [nextStatus, setNextStatus] = useState('published')
-  const [reviewAccessType, setReviewAccessType] = useState('free')
-  const [reviewPrice, setReviewPrice] = useState('0')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -53,18 +51,10 @@ function CommunityModeration() {
     if (!review) return
     setBusyId(review.id)
     setError('')
-    const amount = reviewAccessType === 'paid' ? Number(reviewPrice) : 0
-    if (reviewAccessType === 'paid' && (!Number.isFinite(amount) || amount <= 0)) {
-      setError('Enter a price greater than zero for a paid submission.')
-      setBusyId(null)
-      return
-    }
-    const { error: rpcError } = await supabase.rpc('curiosity_lab_moderate_submission_with_pricing', {
+    const { error: rpcError } = await supabase.rpc('curiosity_lab_review_contributor_submission', {
       p_submission_id: review.id,
       p_new_status: nextStatus,
       p_review_note: note,
-      p_access_type: reviewAccessType,
-      p_price: amount,
     })
     if (rpcError) setError(rpcError.message)
     else { setNotice(`Submission marked ${nextStatus}.`); setReview(null); setNote(''); await load() }
@@ -100,13 +90,13 @@ function CommunityModeration() {
       <div className="cm-tabs">{TABS.map((item) => <button key={item.id} className={tab === item.id ? 'active' : ''} onClick={() => { setTab(item.id); setNotice(''); setError(''); setReview(null) }}>{item.label}</button>)}</div>
       {error && <div className="am-message am-error" role="alert">{error}</div>}
       {notice && <div className="am-message am-success" role="status">{notice}</div>}
-      {review && <div className="cm-review-panel"><div><h3>Review submission</h3><p>{review.title}</p></div><label>Decision<select value={nextStatus} onChange={(e) => setNextStatus(e.target.value)}>{STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}</select></label><label>Access<select value={reviewAccessType} onChange={e=>setReviewAccessType(e.target.value)}><option value="free">Free</option><option value="paid">Paid</option></select></label>{reviewAccessType==='paid'&&<label>Price (LKR)<input type="number" min="0.01" step="0.01" value={reviewPrice} onChange={e=>setReviewPrice(e.target.value)} /></label>}<label>Review note<textarea rows="3" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional note for the contributor…" /></label><div className="cm-review-actions"><button className="am-secondary" onClick={() => setReview(null)}>Cancel</button><button className="am-primary" disabled={busyId === review.id} onClick={moderateSubmission}>{busyId === review.id ? 'Saving…' : 'Save decision'}</button></div></div>}
+      {review && <div className="cm-review-panel"><div><h3>Review submission</h3><p>{review.title}</p></div><label>Decision<select value={nextStatus} onChange={(e) => setNextStatus(e.target.value)}>{STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}</select></label><div className="cm-submitted-price"><strong>Contributor's proposed price</strong><span>{Number(review.requested_price||0)>0?'LKR '+Number(review.requested_price).toLocaleString():'Free'}</span><small>The contributor sets this price. Publishing approves their proposal; the owner cannot silently change it.</small></div><label>Review note<textarea rows="3" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional note for the contributor…" /></label><div className="cm-review-actions"><button className="am-secondary" onClick={() => setReview(null)}>Cancel</button><button className="am-primary" disabled={busyId === review.id} onClick={moderateSubmission}>{busyId === review.id ? 'Saving…' : 'Save decision'}</button></div></div>}
       <div className="cm-list-heading"><div><h3>{TABS.find((item) => item.id === tab)?.label}</h3><p>Showing the latest 150 records.</p></div><span>{rows.length} RECORDS</span></div>
       {loading ? <div className="am-empty">Loading community records…</div> : rows.length === 0 ? <div className="am-empty">No {tab} to display.</div> : <div className="cm-list">
         {rows.map((row) => tab === 'submissions' ? (
           <article className="cm-card" key={row.id}>
-            <div className="cm-card-main"><div className="cm-card-title"><strong>{row.title}</strong><span className={statusClass(row.status)}>{row.status}</span></div><p>{row.description || 'No description supplied.'}</p><div className="cm-meta"><span>By {row.author_name}</span><span>{row.category}</span><span>{row.access_type==='paid'?'Paid · LKR '+Number(row.price||0).toLocaleString():'Free'}</span><span>{new Date(row.created_at).toLocaleString()}</span></div><div className="cm-contact">Uploader: {row.uploader_email}</div>{(reviewNotes[row.id]?.review_note || row.owner_note) && <div className="cm-owner-note">Latest review ({reviewNotes[row.id]?.new_status || 'previous'}{reviewNotes[row.id]?.created_at ? ' · ' + new Date(reviewNotes[row.id].created_at).toLocaleString() : ''}): {reviewNotes[row.id]?.review_note || row.owner_note}</div>}<div className="cm-links">{row.source_url && <a href={row.source_url} target="_blank" rel="noreferrer">Source ↗</a>}{row.external_url && <a href={row.external_url} target="_blank" rel="noreferrer">External resource ↗</a>}{row.file_path && <button className="cm-file-link" disabled={busyId === row.id} onClick={() => openSubmissionFile(row)}>{busyId === row.id ? 'Preparing file…' : 'Open uploaded file ↗'}</button>}</div></div>
-            <div className="cm-card-actions"><button className="am-primary" onClick={() => { setReview(row); setNextStatus(row.status === 'published' ? 'unpublished' : 'published'); setNote(reviewNotes[row.id]?.review_note || row.owner_note || ''); setReviewAccessType(row.access_type || 'free'); setReviewPrice(String(row.price || 0)) }}>Review / change status</button></div>
+            <div className="cm-card-main"><div className="cm-card-title"><strong>{row.title}</strong><span className={statusClass(row.status)}>{row.status}</span></div><p>{row.description || 'No description supplied.'}</p><div className="cm-meta"><span>By {row.author_name}</span><span>{row.category}</span><span>{Number(row.requested_price||0)>0?'Paid · requested LKR '+Number(row.requested_price).toLocaleString():'Free'}</span><span>{new Date(row.created_at).toLocaleString()}</span></div><div className="cm-contact">Uploader: {row.uploader_email}</div>{(reviewNotes[row.id]?.review_note || row.owner_note) && <div className="cm-owner-note">Latest review ({reviewNotes[row.id]?.new_status || 'previous'}{reviewNotes[row.id]?.created_at ? ' · ' + new Date(reviewNotes[row.id].created_at).toLocaleString() : ''}): {reviewNotes[row.id]?.review_note || row.owner_note}</div>}<div className="cm-links">{row.source_url && <a href={row.source_url} target="_blank" rel="noreferrer">Source ↗</a>}{row.external_url && <a href={row.external_url} target="_blank" rel="noreferrer">External resource ↗</a>}{row.file_path && <button className="cm-file-link" disabled={busyId === row.id} onClick={() => openSubmissionFile(row)}>{busyId === row.id ? 'Preparing file…' : 'Open uploaded file ↗'}</button>}</div></div>
+            <div className="cm-card-actions"><button className="am-primary" onClick={() => { setReview(row); setNextStatus(row.status === 'published' ? 'unpublished' : 'published'); setNote(reviewNotes[row.id]?.review_note || row.owner_note || '');  }}>Review / change status</button></div>
           </article>
         ) : tab === 'comments' ? (
           <article className="cm-card" key={row.id}><div className="cm-card-main"><div className="cm-card-title"><strong>{row.display_name}</strong><span className={row.is_visible ? 'cm-status cm-published' : 'cm-status cm-hidden'}>{row.is_visible ? 'visible' : 'hidden'}</span></div><p className="cm-user-content">{row.comment_text}</p><div className="cm-meta"><span>{row.commenter_email}</span><span>{new Date(row.created_at).toLocaleString()}</span><span>Submission: {row.submission_id}</span></div></div><div className="cm-card-actions"><button className="am-secondary" disabled={busyId === row.id} onClick={() => setVisibility(row, !row.is_visible)}>{row.is_visible ? 'Hide comment' : 'Show comment'}</button></div></article>
