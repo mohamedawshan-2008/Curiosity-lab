@@ -38,11 +38,12 @@ function PublicStudyMaterials() {
 
   const load = useCallback(async () => {
     setLoading(true); setError('')
-    const [materials, submissions, subjects, courses, chapters, lessons] = await Promise.all([
-      supabase.from('study_materials').select('id,title,description,target_type,target_id,resource_type,storage_path,external_url,created_at,view_count,access_type,price').eq('status','published').order('view_count',{ascending:false}).limit(100),
-      supabase.from('community_submissions').select('id,title,author_name,description,category,source_url,external_url,file_path,created_at,view_count').eq('status','published').order('view_count',{ascending:false}).limit(100),
+    const [materials, submissions, subjects, courses, chapters, lessons, products] = await Promise.all([
+      supabase.from('study_materials').select('id,title,description,target_type,target_id,resource_type,storage_path,external_url,created_at,view_count').eq('status','published').order('view_count',{ascending:false}).limit(100),
+      supabase.from('community_submissions').select('id,title,author_name,description,category,source_url,external_url,file_path,created_at,view_count,access_type,price').eq('status','published').order('view_count',{ascending:false}).limit(100),
       supabase.from('subjects').select('id,name'), supabase.from('courses').select('id,title'),
       supabase.from('chapters').select('id,title'), supabase.from('lessons').select('id,title'),
+      supabase.from('products').select('target_type,target_id,price').eq('status','active').in('target_type',['study_material','community_submission']),
     ])
     const failed = [materials, submissions, subjects, courses, chapters, lessons, products].find(x => x.error)
     if (failed) { setError(failed.error.message); setLoading(false); return }
