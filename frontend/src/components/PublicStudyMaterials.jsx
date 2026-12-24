@@ -39,21 +39,22 @@ function PublicStudyMaterials() {
   const load = useCallback(async () => {
     setLoading(true); setError('')
     const [materials, submissions, subjects, courses, chapters, lessons] = await Promise.all([
-      supabase.from('study_materials').select('id,title,description,target_type,target_id,resource_type,storage_path,external_url,created_at,view_count').eq('status','published').order('view_count',{ascending:false}).limit(100),
+      supabase.from('study_materials').select('id,title,description,target_type,target_id,resource_type,storage_path,external_url,created_at,view_count,access_type,price').eq('status','published').order('view_count',{ascending:false}).limit(100),
       supabase.from('community_submissions').select('id,title,author_name,description,category,source_url,external_url,file_path,created_at,view_count').eq('status','published').order('view_count',{ascending:false}).limit(100),
       supabase.from('subjects').select('id,name'), supabase.from('courses').select('id,title'),
       supabase.from('chapters').select('id,title'), supabase.from('lessons').select('id,title'),
     ])
-    const failed = [materials, submissions, subjects, courses, chapters, lessons].find(x => x.error)
+    const failed = [materials, submissions, subjects, courses, chapters, lessons, products].find(x => x.error)
     if (failed) { setError(failed.error.message); setLoading(false); return }
     const names = {}
     ;(subjects.data||[]).forEach(x => { names[x.id] = x.name })
     ;(courses.data||[]).forEach(x => { names[x.id] = x.title })
     ;(chapters.data||[]).forEach(x => { names[x.id] = x.title })
     ;(lessons.data||[]).forEach(x => { names[x.id] = x.title })
+    const productMap = Object.fromEntries((products.data||[]).map(x => [x.target_type+':'+x.target_id, x]))
     const combined = [
-      ...(materials.data||[]).map(x => ({...x,feed_kind:'owner',views:x.view_count||0})),
-      ...(submissions.data||[]).map(x => ({...x,feed_kind:'community',views:x.view_count||0,resource_type:'community contribution'})),
+      ...(materials.data||[]).map(x => { const product=productMap['study_material:'+x.id]; return {...x,feed_kind:'owner',views:x.view_count||0,access_type:product?'paid':'free',price:product?.price||0} }),
+      ...(submissions.data||[]).map(x => ({...x,feed_kind:'community',views:x.view_count||0,resource_type:'community contribution',access_type:x.access_type||'free',price:x.price||0})),
     ].sort((a,b)=>(b.views-a.views)||(new Date(b.created_at)-new Date(a.created_at)))
     setTargets(names); setRows(combined)
     const materialIds=(materials.data||[]).map(x=>x.id)
@@ -112,11 +113,10 @@ function PublicStudyMaterials() {
 
   async function openMaterial(row){
     setBusy(row.id);setError('');setNotice('')
-    if(row.feed_kind==='owner'){
-      const {data:allowed,error:accessError}=await supabase.rpc('curiosity_lab_can_access_content',{p_target_type:'study_material',p_target_id:row.id})
-      if(accessError){setError(accessError.message);setBusy('');return}
-      if(!allowed){setError(session?'This is a paid material. Purchase access from the Pricing page.':'This material requires purchase. Sign in to check your access or visit Pricing.');setBusy('');return}
-    }
+    const targetType=row.feed_kind==='owner'?'study_material':'community_submission'
+    const {data:allowed,error:accessError}=await supabase.rpc('curiosity_lab_can_access_content',{p_target_type:targetType,p_target_id:row.id})
+    if(accessError){setError(accessError.message);setBusy('');return}
+    if(!allowed){setError('This is a paid material. Sign in and purchase access from the Pricing page.');setBusy('');return}
     const args=row.feed_kind==='owner'?{p_study_material_id:row.id,p_community_submission_id:null}:{p_study_material_id:null,p_community_submission_id:row.id}
     const {error:viewError}=await supabase.rpc('record_study_material_view',args)
     if(viewError){setError(viewError.message);setBusy('');return}
@@ -189,6 +189,7 @@ function PublicStudyMaterials() {
         <div className="pmt-card-top"><span className="pmt-type">{row.resource_type?.replace('_',' ')||'resource'}</span><small>◉ {(row.views||0).toLocaleString()} views</small></div>
         <h2>{row.title}</h2><p>{row.description||'A learning resource from Curiosity Lab.'}</p>
         <small>{row.feed_kind==='owner'?'Curiosity Lab':'Shared by '+row.author_name} · {row.feed_kind==='owner'?(targets[row.target_id]||row.target_type):row.category}</small>
+        <span className="pmt-access-label">{row.access_type==='paid'?'Paid · LKR '+Number(row.price||0).toLocaleString():'Free'}</span>
         <button className="pmt-open" disabled={busy===row.id} onClick={()=>openMaterial(row)}>{busy===row.id?'Preparing…':row.storage_path?'Open / download ↗':'Open resource ↗'}</button>
         <div className="pmt-engagement">
           <button disabled={busy===row.id} onClick={()=>reactTo(row,'like')}>♡ Like · {stats.likes}</button>
