@@ -66,7 +66,8 @@ function StudyMaterialsManager() {
       catch { setError('Enter a valid http or https URL.'); setSaving(false); return }
     }
     const { data: userData } = await supabase.auth.getUser()
-    const payload = { ...v, title: v.title.trim(), description: v.description.trim(), external_url: v.external_url.trim() || null, storage_path: editor.storage_path, display_order: Number(v.display_order || 0), created_by: userData.user?.id }
+    const payload = { ...v, title: v.title.trim(), description: v.description.trim(), external_url: v.external_url.trim() || null, storage_path: editor.storage_path, display_order: Number(v.display_order || 0) }
+    if (!editor.id) payload.created_by = userData.user?.id
     const result = editor.id ? await supabase.from('study_materials').update(payload).eq('id', editor.id) : await supabase.from('study_materials').insert(payload)
     if (result.error) setError(result.error.message)
     else { setNotice(editor.id ? 'Study material updated.' : 'Study material created.'); setEditor(null); await load() }
