@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import './OwnerTools.css'
 
+const PRIMARY_KEYS={subjects:'id',courses:'id',chapters:'id',lessons:'id',study_materials:'id',access_rules:'id',products:'id',pricing_plans:'id',plan_products:'id',discounts:'id',anatomy_terms:'number',community_submissions:'id',community_comments:'id',community_ratings:'id',content_reviews:'id',site_feedback:'id',app_content:'content_key',contributor_permissions:'user_id',user_profiles:'id',user_roles:'user_id'}
 const GROUPS=[
  {label:'Learning content',tables:['subjects','courses','chapters','lessons','study_materials','access_rules','products','pricing_plans','plan_products','discounts']},
  {label:'Anatomy dictionary',tables:['anatomy_terms']},
@@ -24,7 +25,7 @@ function BackupCentre(){
     const table=selected[i];setProgress('Exporting '+table+' ('+(i+1)+'/'+selected.length+')…')
     let start=0;const batchSize=1000;const rows=[]
     while(true){
-     const {data,error:e}=await supabase.from(table).select('*').range(start,start+batchSize-1)
+     const {data,error:e}=await supabase.from(table).select('*').order(PRIMARY_KEYS[table],{ascending:true}).range(start,start+batchSize-1)
      if(e)throw new Error(table+': '+e.message)
      rows.push(...(data||[]))
      if(!data||data.length<batchSize)break
