@@ -7,13 +7,14 @@ import PublicStudyMaterials from './components/PublicStudyMaterials'
 import PublicCommunity from './components/PublicCommunity'
 import PublicFeedback from './components/PublicFeedback'
 import HomePage from './components/HomePage'
+import PricingPage from './components/PricingPage'
 import { supabase } from './lib/supabase'
 
 const OWNER_EMAIL = 'mohamedawshan2008@gmail.com'
 
 function App() {
   const [theme, setTheme] = useState('dark')
-  const [page, setPage] = useState('Home')
+  const [page, setPage] = useState(() => { const params = new URLSearchParams(window.location.search); return params.get('open') === 'pricing' || params.has('payment') ? 'Pricing' : 'Home' })
   const [session, setSession] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [authMessage, setAuthMessage] = useState('')
@@ -44,6 +45,18 @@ function App() {
   }, [])
 
 
+  async function handleCustomerLogin() {
+    setAuthMessage('')
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin + '/?open=pricing',
+        queryParams: { prompt: 'select_account' },
+      },
+    })
+    if (error) setAuthMessage(error.message)
+  }
+
   async function handleOwnerLogin() {
     setAuthMessage('')
     setLoginLoading(true)
@@ -72,6 +85,7 @@ function App() {
     'Anatomy Dictionary',
     'Learning Library',
     'Study Materials',
+    'Pricing',
     'Community',
     'Feedback',
     'About',
@@ -122,6 +136,8 @@ function App() {
           <PublicLearningLibrary />
         ) : page === 'Study Materials' ? (
           <PublicStudyMaterials />
+        ) : page === 'Pricing' ? (
+          <PricingPage session={session} onSignIn={handleCustomerLogin} />
         ) : page === 'Community' ? (
           <PublicCommunity />
         ) : page === 'Feedback' ? (
