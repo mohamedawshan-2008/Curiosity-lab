@@ -6,6 +6,7 @@ on:
       - react-current
     paths:
       - "frontend/**"
+      - "netlify.toml"
       - ".github/workflows/react-current-build.yml"
   pull_request:
     branches:
