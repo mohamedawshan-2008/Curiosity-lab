@@ -191,6 +191,7 @@ function PublicStudyMaterials() {
         <h2>{row.title}</h2><p>{row.description||'A learning resource from Curiosity Lab.'}</p>
         <small>{row.feed_kind==='owner'?'Curiosity Lab':'Shared by '+row.author_name} · {row.feed_kind==='owner'?(targets[row.target_id]||row.target_type):row.category}</small>
         <span className="pmt-access-label">{row.access_type==='paid'?'Paid · LKR '+Number(row.price||0).toLocaleString():'Free'}</span>
+        {row.access_type==='paid'&&<a className="pmt-buy-link" href="/pricing">View pricing and get access ↗</a>}
         <button className="pmt-open" disabled={busy===row.id} onClick={()=>openMaterial(row)}>{busy===row.id?'Preparing…':'Open resource ↗'}</button>
         <div className="pmt-engagement">
           <button disabled={busy===row.id} onClick={()=>reactTo(row,'like')}>♡ Like · {stats.likes}</button>
@@ -199,8 +200,8 @@ function PublicStudyMaterials() {
         </div>
         <div className="pmt-comments"><strong>Comments ({stats.comments.length})</strong>
           {stats.comments.map(c=><div className="pmt-comment" key={c.id}><b>{c.display_name}</b><p>{c.comment_text}</p><small>{new Date(c.created_at).toLocaleDateString()}</small></div>)}
-          <input value={commentNames[row.id]??(session?.user?.user_metadata?.full_name||'')} onChange={e=>setCommentNames(v=>({...v,[row.id]:e.target.value}))} placeholder="Your name"/>
-          <textarea rows="2" value={drafts[row.id]||''} onChange={e=>setDrafts(v=>({...v,[row.id]:e.target.value}))} placeholder="Write a comment…"/>
+          <input value={commentNames[row.id]??(session?.user?.user_metadata?.full_name||'')} onChange={e=>setCommentNames(v=>({...v,[row.id]:e.target.value}))} placeholder="Your name" maxLength={80}/>
+          <textarea rows="2" maxLength={2000} value={drafts[row.id]||''} onChange={e=>setDrafts(v=>({...v,[row.id]:e.target.value}))} placeholder="Write a comment…"/>
           <button className="pmt-comment-submit" disabled={busy===row.id||!(drafts[row.id]||'').trim()} onClick={()=>comment(row)}>Post comment</button>
         </div>
       </article>
