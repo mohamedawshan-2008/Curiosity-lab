@@ -72,6 +72,16 @@ function CommunityModeration() {
     setBusyId(null)
   }
 
+  async function openSubmissionFile(row) {
+    if (!row.file_path) return
+    setBusyId(row.id)
+    setError('')
+    const { data, error: fileError } = await supabase.storage.from('community-submissions').createSignedUrl(row.file_path, 300)
+    if (fileError) setError(fileError.message)
+    else if (data?.signedUrl) window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
+    setBusyId(null)
+  }
+
   const statusClass = (status) => `cm-status cm-${status}`
 
   return (
