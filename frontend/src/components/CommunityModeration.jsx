@@ -25,8 +25,9 @@ function CommunityModeration() {
     setLoading(true)
     setError('')
     const table = tab === 'submissions' ? 'community_submissions' : tab === 'comments' ? 'community_comments' : 'community_ratings'
-    let query = supabase.from(table).select('*').order('created_at', { ascending: false }).limit(150)
-    if (tab === 'submissions') query = query.order('created_at', { ascending: false })
+    const query = tab === 'submissions'
+      ? supabase.rpc('curiosity_lab_get_owner_community_submissions')
+      : supabase.from(table).select('*').order('created_at', { ascending: false }).limit(150)
     const [records, reviews] = await Promise.all([
       query,
       tab === 'submissions'
@@ -35,7 +36,7 @@ function CommunityModeration() {
     ])
     if (records.error || reviews.error) setError(records.error?.message || reviews.error?.message)
     else {
-      setRows(records.data || [])
+      setRows((records.data || []).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,150))
       const latest = {}
       for (const item of reviews.data || []) {
         if (!latest[item.submission_id]) latest[item.submission_id] = item
