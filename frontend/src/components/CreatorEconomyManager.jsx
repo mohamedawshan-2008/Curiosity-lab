@@ -22,7 +22,7 @@ function CreatorEconomyManager(){
       supabase.from('creator_marketplace_settings').select('*').eq('id',1).maybeSingle(),
       supabase.from('creator_withdrawal_requests').select('*').order('requested_at',{ascending:false}).limit(300),
       supabase.from('creator_earnings').select('*').order('created_at',{ascending:false}).limit(500),
-      supabase.from('community_submissions').select('user_id,author_name,uploader_email'),
+      supabase.rpc('curiosity_lab_get_owner_community_submissions'),
     ])
     const failed=[s,w,e,submissions].find(x=>x.error)
     if(failed)setError(failed.error.message)
