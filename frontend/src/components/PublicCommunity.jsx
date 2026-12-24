@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import './PublicCommunity.css'
+
+function PublicCommunity() {
+  const [posts,setPosts]=useState([])
+  const [comments,setComments]=useState({})
+  const [ratings,setRatings]=useState({})
+  const [session,setSession]=useState(null)
+  const [drafts,setDrafts]=useState({})
+  const [loading,setLoading]=useState(true)
+  const [busy,setBusy]=useState('')
+  const [error,setError]=useState('')
+  const [notice,setNotice]=useState('')
+  useEffect(()=>{
+    let active=true
+    supabase.auth.getSession().then(({data})=>{if(active)setSession(data.session)})
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{if(active)setSession(next)})
+    async function load(){
+      const {data,error:loadError}=await supabase.from('community_submissions').select('id,title,author_name,description,category,source_url,external_url,file_path,created_at').eq('status','published').order('created_at',{ascending:false}).limit(100)
+      if(!active)return
+      if(loadError){setError(loadError.message);setLoading(false);return}
+      const items=data||[]
+      setPosts(items)
+      const [commentResults,ratingResults]=await Promise.all([
+        items.length?supabase.from('community_comments').select('id,submission_id,comment_text,display_name,created_at').in('submission_id',items.map(x=>x.id)).eq('is_visible',true).order('created_at',{ascending:true}):Promise.resolve({data:[]}),
+        items.length?supabase.from('community_ratings').select('submission_id,rating').in('submission_id',items.map(x=>x.id)).eq('is_visible',true):Promise.resolve({data:[]}),
+      ])
+      if(!active)return
+      const cm={};(commentResults.data||[]).forEach(x=>(cm[x.submission_id]??=[]).push(x));setComments(cm)
+      const rt={};(ratingResults.data||[]).forEach(x=>{rt[x.submission_id]??={sum:0,count:0};rt[x.submission_id].sum+=x.rating;rt[x.submission_id].count+=1});setRatings(rt)
+      setLoading(false)
+    }
+    load()
+    return()=>{active=false;subscription.unsubscribe()}
+  },[])
+  async function login(){
+    setError('');setNotice('')
+    const {error:e}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.href,queryParams:{prompt:'select_account'}}})
+    if(e)setError(e.message)
+  }
+  async function submitComment(post){
+    if(!session){await login();return}
+    const text=(drafts[post.id]||'').trim()
+    if(!text)return
+    setBusy(post.id);setError('');setNotice('')
+    const user=session.user
+    const displayName=user.user_metadata?.full_name||user.user_metadata?.name||user.email?.split('@')[0]||'Community member'
+    const {error:e}=await supabase.from('community_comments').insert({submission_id:post.id,comment_text:text,display_name:displayName,commenter_email:user.email,user_id:user.id})
+    if(e)setError(e.code==='23505'?'This comment has already been submitted.':e.message)
+    else{setDrafts(v=>({...v,[post.id]:''}));setNotice('Your comment has been submitted. It will appear when visible under the community rules.');const {data}=await supabase.from('community_comments').select('id,submission_id,comment_text,display_name,created_at').eq('submission_id',post.id).eq('is_visible',true).order('created_at');setComments(v=>({...v,[post.id]:data||[]}))}
+    setBusy(''); 
+  }
+  async function rate(post,value){
+    if(!session){await login();return}
+    setBusy(post.id);setError('');setNotice('')
+    const {error:e}=await supabase.from('community_ratings').insert({submission_id:post.id,rating:value,voter_token:session.user.id,user_id:session.user.id})
+    if(e)setError(e.code==='23505'?'You have already rated this contribution.':e.message)
+    else{setNotice('Thanks for rating this contribution.');setRatings(v=>({...v,[post.id]:{sum:(v[post.id]?.sum||0)+value,count:(v[post.id]?.count||0)+1}}))}
+    setBusy('')
+  }
+  return <section className="public-community"><header className="pc-hero"><span className="eyebrow">KNOWLEDGE GROWS WHEN SHARED</span><h1>Community</h1><p>Explore knowledge shared by the Curiosity Lab community.</p><div className="pc-disclaimer">Community contributions are provided by their uploaders. Curiosity Lab does not guarantee or take responsibility for the accuracy, completeness or reliability of user-submitted material. Please verify information before relying on it.</div></header>
+    {error&&<div className="pc-message pc-error">{error}</div>}{notice&&<div className="pc-message">{notice}</div>}
+    {!session&&<div className="pc-signin"><span>Want to join the discussion?</span><button onClick={login}>Continue with Google</button></div>}
+    {loading?<div className="pc-empty">Loading community contributions…</div>:posts.length===0?<div className="pc-empty">No approved community contributions have been published yet.</div>:<div className="pc-grid">{posts.map(post=>{const rating=ratings[post.id];return <article className="pc-card" key={post.id}><div className="pc-card-top"><span>{post.category}</span><small>{new Date(post.created_at).toLocaleDateString()}</small></div><h2>{post.title}</h2><p className="pc-description">{post.description}</p><div className="pc-author">Shared by {post.author_name}</div><div className="pc-resource-links">{post.source_url&&<a href={post.source_url} target="_blank" rel="noreferrer">Source ↗</a>}{post.external_url&&<a href={post.external_url} target="_blank" rel="noreferrer">Open resource ↗</a>}</div><div className="pc-rating"><span>{rating?.count?((rating.sum/rating.count).toFixed(1)+' ★ · '+rating.count+' ratings'):'No ratings yet'}</span><div>{[1,2,3,4,5].map(n=><button key={n} disabled={busy===post.id} aria-label={'Rate '+n+' out of 5'} onClick={()=>rate(post,n)}>{n}★</button>)}</div></div><div className="pc-comments"><h3>Discussion ({comments[post.id]?.length||0})</h3>{(comments[post.id]||[]).map(c=><div className="pc-comment" key={c.id}><strong>{c.display_name}</strong><p>{c.comment_text}</p><small>{new Date(c.created_at).toLocaleString()}</small></div>)}<textarea rows="2" value={drafts[post.id]||''} onChange={e=>setDrafts(v=>({...v,[post.id]:e.target.value}))} placeholder={session?'Share a constructive comment…':'Sign in with Google to comment'} /><button className="pc-comment-submit" disabled={busy===post.id||!(drafts[post.id]||'').trim()} onClick={()=>submitComment(post)}>{busy===post.id?'Sending…':'Post comment'}</button></div></article>})}</div>}
+    <p className="pc-footnote">Ratings and comments are available to signed-in Google users. Community submissions are reviewed before publication; contributor upload access is granted separately by the owner.</p>
+  </section>
+}
+export default PublicCommunity
