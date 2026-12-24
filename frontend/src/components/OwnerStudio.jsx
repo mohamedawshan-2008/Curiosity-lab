@@ -53,8 +53,8 @@ function OwnerStudio({ session, isOwner, authLoading, loginLoading, onLogin, onL
           return { key, count, error }
         }),
         (async () => {
-          const { count, error } = await supabase.from('community_submissions').select('*', { count: 'exact', head: true }).eq('status', 'pending')
-          return { key: 'community', count, error }
+          const { data, error } = await supabase.rpc('curiosity_lab_get_owner_pending_submission_count')
+          return { key: 'community', count: data, error }
         })(),
       ])
 
