@@ -36,12 +36,6 @@ function AnatomyDictionary() {
   const [loading, setLoading] = useState(true)
   const [reloadKey, setReloadKey] = useState(0)
   const [error, setError] = useState('')
-  const [mcq, setMcq] = useState(null)
-  const [mcqChoice, setMcqChoice] = useState('')
-  const [mcqResult, setMcqResult] = useState(null)
-  const [mcqLoading, setMcqLoading] = useState(false)
-  const [mcqBusy, setMcqBusy] = useState(false)
-  const [mcqError, setMcqError] = useState('')
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const visibleChapters = useMemo(() => {
@@ -153,42 +147,6 @@ function AnatomyDictionary() {
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [selectedRecord])
-
-  useEffect(() => {
-    let cancelled = false
-    async function loadMcq() {
-      setMcq(null); setMcqChoice(''); setMcqResult(null); setMcqError('')
-      if (!selectedRecord) return
-      setMcqLoading(true)
-      const { data: link, error: linkError } = await supabase.from('anatomy_term_quizzes').select('quiz_id').eq('anatomy_term_number', selectedRecord.number).maybeSingle()
-      if (linkError) { if (!cancelled) setMcqError(linkError.message); setMcqLoading(false); return }
-      if (!link?.quiz_id) { if (!cancelled) setMcqLoading(false); return }
-      const { data: quiz, error: quizError } = await supabase.from('quizzes').select('id,status').eq('id', link.quiz_id).maybeSingle()
-      if (quizError || !quiz || quiz.status !== 'published') { if (!cancelled) { setMcqError(quizError?.message || ''); setMcqLoading(false) } return }
-      const { data: questions, error: questionError } = await supabase.from('quiz_questions').select('id,question_text').eq('quiz_id', quiz.id).order('display_order').limit(1)
-      if (questionError || !questions?.length) { if (!cancelled) { setMcqError(questionError?.message || ''); setMcqLoading(false) } return }
-      const { data: options, error: optionError } = await supabase.from('quiz_options').select('id,option_text,display_order').eq('question_id', questions[0].id).order('display_order')
-      if (!cancelled) {
-        if (optionError) setMcqError(optionError.message)
-        else if (options?.length === 4) setMcq({ question: questions[0].question_text, options })
-        setMcqLoading(false)
-      }
-    }
-    loadMcq()
-    return () => { cancelled = true }
-  }, [selectedRecord])
-
-  async function checkMcqAnswer() {
-    if (!selectedRecord || !mcqChoice) return
-    setMcqBusy(true); setMcqResult(null); setMcqError('')
-    const { data, error: checkError } = await supabase.rpc('check_anatomy_mcq_answer', {
-      p_anatomy_term_number: selectedRecord.number,
-      p_option_id: mcqChoice,
-    })
-    if (checkError) setMcqError(checkError.message)
-    else setMcqResult(data)
-    setMcqBusy(false)
-  }
 
   function updateSearch(value) {
     setSearch(value)
@@ -490,24 +448,6 @@ function AnatomyDictionary() {
               </figure>
             )}
             {asList(selectedRecord.endnotes).length > 0 && <div className="detail-block"><h4>Endnotes</h4><ol>{asList(selectedRecord.endnotes).map((note, index) => <li key={index}>{note}</li>)}</ol></div>}
-            {mcqLoading && <div className="anatomy-mcq"><p>Loading the practice question…</p></div>}
-            {mcq && <section className="anatomy-mcq">
-              <span className="anatomy-section-kicker">QUICK KNOWLEDGE CHECK</span>
-              <h3>Test your knowledge</h3>
-              <p className="anatomy-mcq-question">{mcq.question}</p>
-              <div className="anatomy-mcq-options">
-                {mcq.options.map((option,index)=><label key={option.id} className={mcqResult && option.id===mcqChoice ? (mcqResult.is_correct?'correct':'incorrect') : ''}>
-                  <input type="radio" name="anatomy-mcq-answer" value={option.id} checked={mcqChoice===option.id} onChange={()=>{setMcqChoice(option.id);setMcqResult(null)}} />
-                  <span>{String.fromCharCode(65+index)}.</span>{option.option_text}
-                </label>)}
-              </div>
-              <button type="button" disabled={!mcqChoice||mcqBusy} onClick={checkMcqAnswer}>{mcqBusy?'Checking…':'Check answer'}</button>
-              {mcqResult && <div className={mcqResult.is_correct?'anatomy-mcq-feedback correct':'anatomy-mcq-feedback incorrect'}>
-                <strong>{mcqResult.is_correct?'Correct!':'Not quite — the correct answer is '+mcqResult.correct_answer}</strong>
-                {mcqResult.explanation && <p>{mcqResult.explanation}</p>}
-              </div>}
-              {mcqError && <p className="anatomy-mcq-error">{mcqError}</p>}
-            </section>}
             <div className="record-source"><span>REFERENCE SOURCE</span><p>{selectedRecord.source || 'Source not specified'}{selectedRecord.source_page ? ` · Page ${selectedRecord.source_page}` : ''}</p></div>
           </article>
         </div>
