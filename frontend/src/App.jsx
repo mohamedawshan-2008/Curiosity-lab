@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import AnatomyDictionary from './components/AnatomyDictionary'
+import AnatomyMCQs from './components/AnatomyMCQs'
+import CreatorDashboard from './components/CreatorDashboard'
 import OwnerStudio from './components/OwnerStudio'
 import PublicLearningLibrary from './components/PublicLearningLibrary'
 import PublicStudyMaterials from './components/PublicStudyMaterials'
@@ -16,6 +18,8 @@ const OWNER_EMAIL = 'mohamedawshan2008@gmail.com'
 const PAGE_PATHS = {
   Home: '/',
   'Anatomy Dictionary': '/anatomy-dictionary',
+  'Anatomy MCQs': '/anatomy-mcqs',
+  'Creator Dashboard': '/creator-dashboard',
   'Learning Library': '/learning-library',
   'Study Materials': '/study-materials',
   Pricing: '/pricing',
@@ -121,8 +125,10 @@ function App() {
   const navigation = [
     'Home',
     'Anatomy Dictionary',
+    'Anatomy MCQs',
     'Learning Library',
     'Study Materials',
+    'Creator Dashboard',
     'Pricing',
     'Community',
     'Feedback',
@@ -170,10 +176,14 @@ function App() {
           <HomePage onNavigate={navigate} />
         ) : page === 'Anatomy Dictionary' ? (
           <AnatomyDictionary />
+        ) : page === 'Anatomy MCQs' ? (
+          <AnatomyMCQs />
+        ) : page === 'Creator Dashboard' ? (
+          <CreatorDashboard session={session} onSignIn={handleCustomerLogin} />
         ) : page === 'Learning Library' ? (
           <PublicLearningLibrary />
         ) : page === 'Study Materials' ? (
-          <PublicStudyMaterials />
+          <PublicStudyMaterials onSignIn={handleCustomerLogin} />
         ) : page === 'Pricing' ? (
           <PricingPage session={session} onSignIn={handleCustomerLogin} />
         ) : page === 'Community' ? (
