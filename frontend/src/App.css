@@ -380,3 +380,5 @@ button {
 .auth-notice button{border:0;background:transparent;color:inherit;font-size:19px}
 @media(max-width:1050px){.header-actions{margin-left:auto}}
 @media(max-width:650px){.header-actions{margin:0 auto}.owner-nav-button{font-size:11px;padding:8px 10px}}
+
+.site-banner{width:min(1240px,92%);margin:14px auto 0;padding:10px 14px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--muted);font-size:11px;text-align:center;line-height:1.6}
