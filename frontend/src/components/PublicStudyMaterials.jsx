@@ -154,7 +154,7 @@ function PublicStudyMaterials() {
       study_material_id:row.feed_kind==='owner'?row.id:null,
       community_submission_id:row.feed_kind==='community'?row.id:null,
       interaction_type:'comment',comment_text:commentText,display_name:displayName,
-      visitor_token:getVisitorToken(),user_id:session.user.id,
+      visitor_token:getVisitorToken(),user_id:session?.user?.id||null,
     })
     if(commentError)setError(commentError.message)
     else{setDrafts(v=>({...v,[row.id]:''}));setNotice('Comment posted.');await load()}
@@ -198,8 +198,8 @@ function PublicStudyMaterials() {
         <div className="pmt-comments"><strong>Comments ({stats.comments.length})</strong>
           {stats.comments.map(c=><div className="pmt-comment" key={c.id}><b>{c.display_name}</b><p>{c.comment_text}</p><small>{new Date(c.created_at).toLocaleDateString()}</small></div>)}
           <input value={commentNames[row.id]??(session?.user?.user_metadata?.full_name||'')} onChange={e=>setCommentNames(v=>({...v,[row.id]:e.target.value}))} placeholder="Your name"/>
-          <textarea rows="2" value={drafts[row.id]||''} onChange={e=>setDrafts(v=>({...v,[row.id]:e.target.value}))} placeholder={session?'Write a comment…':'Sign in to comment'}/>
-          <button className="pmt-comment-submit" disabled={busy===row.id||!(drafts[row.id]||'').trim()||!session} onClick={()=>comment(row)}>Post comment</button>
+          <textarea rows="2" value={drafts[row.id]||''} onChange={e=>setDrafts(v=>({...v,[row.id]:e.target.value}))} placeholder="Write a comment…"/>
+          <button className="pmt-comment-submit" disabled={busy===row.id||!(drafts[row.id]||'').trim()} onClick={()=>comment(row)}>Post comment</button>
         </div>
       </article>
     })}</div>}
