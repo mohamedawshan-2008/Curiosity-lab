@@ -26,7 +26,7 @@ function CommunityModeration() {
     setError('')
     const table = tab === 'submissions' ? 'community_submissions' : tab === 'comments' ? 'community_comments' : 'community_ratings'
     const query = tab === 'submissions'
-      ? supabase.rpc('curiosity_lab_get_owner_community_submissions')
+      ? supabase.rpc('curiosity_lab_get_owner_community_submissions_v2')
       : supabase.from(table).select('*').order('created_at', { ascending: false }).limit(150)
     const [records, reviews] = await Promise.all([
       query,
