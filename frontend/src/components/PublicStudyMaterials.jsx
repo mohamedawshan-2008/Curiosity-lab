@@ -74,8 +74,8 @@ function PublicStudyMaterials({ onSignIn }) {
 
   useEffect(() => {
     let active=true
-    supabase.auth.getSession().then(({data})=>{if(active)setSession(data.session)})
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{if(active)setSession(next)})
+    supabase.auth.getSession().then(({data})=>{if(active){setSession(data.session);if(data.session?.user?.email)setSubmission(v=>({...v,uploader_email:v.uploader_email||data.session.user.email}))}})
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{if(active){setSession(next);if(next?.user?.email)setSubmission(v=>({...v,uploader_email:v.uploader_email||next.user.email}))}})
     load()
     return ()=>{active=false;subscription.unsubscribe()}
   },[load])
