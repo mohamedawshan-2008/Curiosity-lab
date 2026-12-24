@@ -46,7 +46,7 @@ function PublicCommunity() {
       setLoading(false)
     }
     supabase.auth.getSession().then(({data})=>{if(active){setSession(data.session);checkContributor(data.session)}})
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{if(active){setSession(next);checkContributor(next)}})
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{if(active){setSession(next);window.setTimeout(()=>{if(active)checkContributor(next)},0)}})
     load()
     return()=>{active=false;subscription.unsubscribe()}
   },[])
