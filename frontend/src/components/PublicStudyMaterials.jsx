@@ -34,7 +34,7 @@ function PublicStudyMaterials() {
     }
     load()
     supabase.auth.getSession().then(({data})=>{if(active)setSession(data.session)})
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{if(active){setSession(next);load()}})
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{if(active){setSession(next);window.setTimeout(()=>{if(active)load()},0)}})
     return()=>{active=false;subscription.unsubscribe()}
   },[])
   async function signIn(){const {error:e}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.href,queryParams:{prompt:'select_account'}}});if(e)setError(e.message)}
