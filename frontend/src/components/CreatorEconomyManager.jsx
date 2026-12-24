@@ -49,7 +49,7 @@ function CreatorEconomyManager(){
     const {data:userData}=await supabase.auth.getUser()
     const {error:e}=await supabase.from('creator_marketplace_settings').upsert({
       id:1,owner_commission_percent:commission,minimum_withdrawal_lkr:withdrawal,
-      minimum_material_price_lkr:minimum,updated_by:userData.user?.id,updated_at:new Date().toISOString()
+      minimum_material_price_lkr:minimum,updated_at:new Date().toISOString()
     },{onConflict:'id'})
     if(e)setError(e.message);else{setNotice('Creator marketplace rules saved. They apply to new sales and submissions.');await load()}
     setSaving(false)
