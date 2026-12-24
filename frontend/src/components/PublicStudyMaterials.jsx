@@ -4,7 +4,7 @@ import './PublicStudyMaterials.css'
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024
 const ALLOWED_MIME_TYPES = new Set(['application/pdf','image/jpeg','image/png','image/webp','audio/mpeg','audio/wav','audio/ogg','audio/mp4','audio/x-m4a','video/mp4','video/webm','video/quicktime'])
-const EMPTY_SUBMISSION = { title: '', author_name: '', uploader_email: '', description: '', category: 'Anatomy', source_url: '', external_url: '' }
+const EMPTY_SUBMISSION = { title: '', author_name: '', uploader_email: '', description: '', category: 'Anatomy', source_url: '', external_url: '', access_type: 'free', requested_price: '0' }
 
 function getVisitorToken() {
   const key = 'curiosity-lab-material-visitor'
@@ -20,11 +20,12 @@ function validUrl(value) {
   try { return ['http:', 'https:'].includes(new URL(value).protocol) } catch { return false }
 }
 
-function PublicStudyMaterials() {
+function PublicStudyMaterials({ onSignIn }) {
   const [rows, setRows] = useState([])
   const [targets, setTargets] = useState({})
   const [engagement, setEngagement] = useState({})
   const [session, setSession] = useState(null)
+  const [creatorSettings, setCreatorSettings] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -38,12 +39,13 @@ function PublicStudyMaterials() {
 
   const load = useCallback(async () => {
     setLoading(true); setError('')
-    const [catalog, subjects, courses, chapters, lessons] = await Promise.all([
+    const [catalog, subjects, courses, chapters, lessons, marketplace] = await Promise.all([
       supabase.rpc('get_public_study_material_catalog'),
       supabase.from('subjects').select('id,name'), supabase.from('courses').select('id,title'),
       supabase.from('chapters').select('id,title'), supabase.from('lessons').select('id,title'),
+      supabase.from('creator_marketplace_settings').select('owner_commission_percent,minimum_material_price_lkr').eq('id',1).maybeSingle(),
     ])
-    const failed = [catalog, subjects, courses, chapters, lessons].find(x => x.error)
+    const failed = [catalog, subjects, courses, chapters, lessons, marketplace].find(x => x.error)
     if (failed) { setError(failed.error.message); setLoading(false); return }
     const names = {}
     ;(subjects.data||[]).forEach(x => { names[x.id] = x.name })
@@ -52,7 +54,7 @@ function PublicStudyMaterials() {
     ;(lessons.data||[]).forEach(x => { names[x.id] = x.title })
     const combined = (catalog.data||[]).map(x=>({...x,views:x.view_count||0}))
       .sort((a,b)=>(b.views-a.views)||(new Date(b.created_at)-new Date(a.created_at)))
-    setTargets(names); setRows(combined)
+    setTargets(names); setRows(combined); setCreatorSettings(marketplace.data||null)
     const materialIds=combined.filter(x=>x.feed_kind==='owner').map(x=>x.id)
     const submissionIds=combined.filter(x=>x.feed_kind==='community').map(x=>x.id)
     const [mi,ci]=await Promise.all([
@@ -83,6 +85,12 @@ function PublicStudyMaterials() {
   async function submitMaterial(event){
     event.preventDefault();setError('');setNotice('')
     if(!rightsConfirmed){setError('Please confirm that you own this material or have permission to share it.');return}
+    const isPaid=submission.access_type==='paid'
+    const requestedPrice=isPaid?Number(submission.requested_price):0
+    if(isPaid&&!session){setError('Sign in with Google before submitting a paid material so your creator earnings can be assigned to your account.');return}
+    if(isPaid&&(!Number.isFinite(requestedPrice)||requestedPrice<=0)){setError('Enter a valid price greater than zero.');return}
+    if(isPaid&&(creatorSettings?.owner_commission_percent==null||creatorSettings?.minimum_material_price_lkr==null)){setError('Paid submissions are not available until the owner configures marketplace terms.');return}
+    if(isPaid&&requestedPrice<Number(creatorSettings.minimum_material_price_lkr)){setError('The minimum allowed material price is LKR '+Number(creatorSettings.minimum_material_price_lkr).toLocaleString()+'.');return}
     if(!submission.title.trim()||!submission.author_name.trim()||!submission.uploader_email.trim()||!submission.description.trim()){setError('Complete the title, display name, email and description.');return}
     if(!validUrl(submission.source_url)||!validUrl(submission.external_url)){setError('Enter valid http or https links.');return}
     if(!selectedFile&&!submission.external_url.trim()){setError('Attach a file or provide an external resource URL.');return}
@@ -99,11 +107,12 @@ function PublicStudyMaterials() {
       title:submission.title.trim(),author_name:submission.author_name.trim(),description:submission.description.trim(),
       category:submission.category,source_url:submission.source_url.trim()||null,external_url:submission.external_url.trim()||null,
       file_path:filePath,uploader_email:submission.uploader_email.trim(),licence_status:'original_or_permission_granted',
+      requested_price:requestedPrice,access_type:isPaid?'paid':'free',
       status:'pending',user_id:session?.user?.id||null,
     }
     const {error:insertError}=await supabase.from('community_submissions').insert(payload)
     if(insertError)setError(insertError.message)
-    else{setSubmission(EMPTY_SUBMISSION);setSelectedFile(null);setRightsConfirmed(false);setShowSubmit(false);setNotice('Thank you! Your material has been sent to the owner for review. It will appear in the library only after approval.')}
+    else{setSubmission({...EMPTY_SUBMISSION,uploader_email:session?.user?.email||''});setSelectedFile(null);setRightsConfirmed(false);setShowSubmit(false);setNotice('Thank you! Your material and proposed price have been sent to the owner for review. It will appear in the library only after approval.')}
     setBusy('')
   }
 
@@ -176,6 +185,9 @@ function PublicStudyMaterials() {
           <label>Category<select value={submission.category} onChange={e=>changeSubmission('category',e.target.value)}>{['Anatomy','Biology','Physics','Chemistry','Technology','General Science','Other'].map(x=><option key={x}>{x}</option>)}</select></label>
         </div>
         <label>Description<textarea rows="3" maxLength="3000" required value={submission.description} onChange={e=>changeSubmission('description',e.target.value)}/></label>
+        <label>Access and price<select value={submission.access_type} onChange={e=>changeSubmission('access_type',e.target.value)}><option value="free">Free</option><option value="paid" disabled={creatorSettings?.owner_commission_percent==null||creatorSettings?.minimum_material_price_lkr==null}>Paid</option></select></label>
+        {submission.access_type==='paid'&&<><label>Your price (LKR)<input type="number" min={creatorSettings?.minimum_material_price_lkr||0.01} step="0.01" required value={submission.requested_price} onChange={e=>changeSubmission('requested_price',e.target.value)}/></label>{creatorSettings?.owner_commission_percent!=null&&<div className="pmt-creator-terms">Curiosity Lab receives {creatorSettings.owner_commission_percent}% of each sale. You receive {100-Number(creatorSettings.owner_commission_percent)}% before payment-provider fees. Minimum price: LKR {Number(creatorSettings.minimum_material_price_lkr).toLocaleString()}.</div>}{!session&&<div className="pmt-creator-terms">Sign in with Google to submit a paid material and receive earnings. <button type="button" onClick={onSignIn}>Sign in</button></div>}</>}
+
         <label>Upload a file<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.mov,application/pdf,image/jpeg,image/png,image/webp,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,video/mp4,video/webm,video/quicktime" onChange={e=>setSelectedFile(e.target.files?.[0]||null)}/><small>{selectedFile?selectedFile.name:'PDF, image, audio or video · maximum 50 MB'}</small></label>
         <label>External resource URL (optional)<input type="url" value={submission.external_url} onChange={e=>changeSubmission('external_url',e.target.value)} placeholder="https://…"/></label>
         <label>Source / reference URL (optional)<input type="url" value={submission.source_url} onChange={e=>changeSubmission('source_url',e.target.value)} placeholder="https://…"/></label>
