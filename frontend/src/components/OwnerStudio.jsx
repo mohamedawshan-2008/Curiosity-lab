@@ -76,9 +76,9 @@ function OwnerStudio({ session, isOwner, authLoading, loginLoading, onLogin, onL
           <div className="owner-mark">✦</div>
           <span className="owner-kicker">PRIVATE MANAGEMENT AREA</span>
           <h1>Welcome to Owner Studio.</h1>
-          <p>Sign in with your authorised Google account to manage Curiosity Lab.</p>
+          <p>{session?.user?.email ? `You're currently signed in as ${session.user.email}. Switch to the authorised owner account to continue.` : 'Sign in with your authorised Google account to manage Curiosity Lab.'}</p>
           <button className="owner-google-button" onClick={onLogin} disabled={loginLoading}>
-            <span className="google-g">G</span>{loginLoading ? 'Connecting to Google…' : 'Continue with Google'}
+            <span className="google-g">G</span>{loginLoading ? 'Connecting to Google…' : session ? 'Switch Google account' : 'Continue with Google'}
           </button>
           <small>Authorised account: mohamedawshan2008@gmail.com</small>
         </div>
