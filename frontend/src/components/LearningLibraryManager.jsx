@@ -34,8 +34,6 @@ const TYPES = {
 }
 
 const LABELS = { draft: 'Draft', published: 'Published', archived: 'Archived' }
-const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-
 function LearningLibraryManager() {
   const [kind, setKind] = useState('subjects')
   const [rows, setRows] = useState([])
