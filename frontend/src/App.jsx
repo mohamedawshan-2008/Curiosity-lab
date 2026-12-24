@@ -13,15 +13,56 @@ import { supabase } from './lib/supabase'
 
 const OWNER_EMAIL = 'mohamedawshan2008@gmail.com'
 
+const PAGE_PATHS = {
+  Home: '/',
+  'Anatomy Dictionary': '/anatomy-dictionary',
+  'Learning Library': '/learning-library',
+  'Study Materials': '/study-materials',
+  Pricing: '/pricing',
+  Community: '/community',
+  Feedback: '/feedback',
+  About: '/about',
+  Terms: '/terms',
+  Privacy: '/privacy',
+  Refunds: '/refund-policy',
+  'Owner Studio': '/owner-studio',
+}
+
+const PATH_PAGES = Object.fromEntries(Object.entries(PAGE_PATHS).map(([page, path]) => [path, page]))
+
+function getPageFromLocation() {
+  const path = window.location.pathname.replace(/\\/$/, '') || '/'
+  if (PATH_PAGES[path]) return PATH_PAGES[path]
+  const params = new URLSearchParams(window.location.search)
+  if (params.get('open') === 'pricing' || params.has('payment')) return 'Pricing'
+  return 'Home'
+}
+
 function App() {
   const [theme, setTheme] = useState('dark')
-  const [page, setPage] = useState(() => { const params = new URLSearchParams(window.location.search); return params.get('open') === 'pricing' || params.has('payment') ? 'Pricing' : 'Home' })
+  const [page, setPage] = useState(getPageFromLocation)
   const [session, setSession] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [authMessage, setAuthMessage] = useState('')
   const [loginLoading, setLoginLoading] = useState(false)
 
   const isOwner = session?.user?.email?.toLowerCase() === OWNER_EMAIL
+
+  function navigate(nextPage, options = {}) {
+    const target = PAGE_PATHS[nextPage] || '/'
+    if (window.location.pathname !== target || window.location.search) {
+      const method = options.replace ? 'replaceState' : 'pushState'
+      window.history[method]({}, '', target)
+    }
+    setPage(nextPage)
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }
+
+  useEffect(() => {
+    const handlePopState = () => setPage(getPageFromLocation())
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
 
   useEffect(() => {
     let mounted = true
@@ -37,6 +78,7 @@ function App() {
       if (!mounted) return
       setSession(nextSession)
       setAuthLoading(false)
+      setLoginLoading(false)
     })
 
     return () => {
@@ -45,40 +87,35 @@ function App() {
     }
   }, [])
 
-
-  async function handleCustomerLogin() {
-    setAuthMessage('')
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: window.location.origin + '/?open=pricing',
-        queryParams: { prompt: 'select_account' },
-      },
-    })
-    if (error) setAuthMessage(error.message)
-  }
-
-  async function handleOwnerLogin() {
+  async function startGoogleLogin() {
     setAuthMessage('')
     setLoginLoading(true)
+    const redirectTo = window.location.origin + window.location.pathname + window.location.search
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: window.location.origin,
+        redirectTo,
         queryParams: { prompt: 'select_account' },
       },
     })
-
     if (error) {
       setAuthMessage(error.message)
       setLoginLoading(false)
     }
   }
 
+  async function handleCustomerLogin() {
+    await startGoogleLogin()
+  }
+
+  async function handleOwnerLogin() {
+    await startGoogleLogin()
+  }
+
   async function handleOwnerLogout() {
     const { error } = await supabase.auth.signOut()
     if (error) setAuthMessage('Unable to sign out. Please try again.')
-    setPage('Home')
+    navigate('Home')
   }
 
   const navigation = [
@@ -95,7 +132,7 @@ function App() {
   return (
     <div className={`app ${theme}`}>
       <header className="header">
-        <button className="brand" onClick={() => setPage('Home')}>
+        <button className="brand" onClick={() => navigate('Home')}>
           <span className="brand-icon">✦</span>
           <span>
             <strong>Curiosity Lab</strong>
@@ -105,14 +142,14 @@ function App() {
 
         <nav className="navigation">
           {navigation.map((item) => (
-            <button key={item} className={page === item ? 'active' : ''} onClick={() => setPage(item)}>
+            <button key={item} className={page === item ? 'active' : ''} onClick={() => navigate(item)}>
               {item}
             </button>
           ))}
         </nav>
 
         <div className="header-actions">
-          <button className={`owner-nav-button ${page === 'Owner Studio' ? 'active' : ''}`} onClick={() => setPage('Owner Studio')}>
+          <button className={`owner-nav-button ${page === 'Owner Studio' ? 'active' : ''}`} onClick={() => navigate('Owner Studio')}>
             <span aria-hidden="true">✧</span> Owner Studio
           </button>
           <button className="theme-button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Toggle colour theme">
@@ -130,7 +167,7 @@ function App() {
 
       <main>
         {page === 'Home' ? (
-          <HomePage onNavigate={setPage} />
+          <HomePage onNavigate={navigate} />
         ) : page === 'Anatomy Dictionary' ? (
           <AnatomyDictionary />
         ) : page === 'Learning Library' ? (
@@ -144,14 +181,14 @@ function App() {
         ) : page === 'Feedback' ? (
           <PublicFeedback />
         ) : ['About', 'Terms', 'Privacy', 'Refunds'].includes(page) ? (
-          <PublicInfoPage page={page} onNavigate={setPage} />
+          <PublicInfoPage page={page} onNavigate={navigate} />
         ) : page === 'Owner Studio' ? (
           <OwnerStudio session={session} isOwner={isOwner} authLoading={authLoading} loginLoading={loginLoading} onLogin={handleOwnerLogin} onLogout={handleOwnerLogout} />
         ) : (
           <section className="placeholder-page">
             <span className="eyebrow">CURIOSITY LAB</span><h1>{page}</h1>
             <p>This section is being developed. Stay curious — there's more to come!</p>
-            <button className="primary-button" onClick={() => setPage('Home')}>← Back to Home</button>
+            <button className="primary-button" onClick={() => navigate('Home')}>← Back to Home</button>
           </section>
         )}
       </main>
@@ -160,7 +197,7 @@ function App() {
         <strong>Curiosity Lab</strong><p>Explore. Understand. Discover.</p>
         <nav className="footer-links" aria-label="Footer navigation">
           {['About', 'Pricing', 'Feedback', 'Terms', 'Privacy', 'Refunds'].map((item) => (
-            <button key={item} onClick={() => setPage(item)}>{item === 'Refunds' ? 'Refund policy' : item === 'Terms' ? 'Terms of use' : item}</button>
+            <button key={item} onClick={() => navigate(item)}>{item === 'Refunds' ? 'Refund policy' : item === 'Terms' ? 'Terms of use' : item}</button>
           ))}
         </nav>
         <small>© 2026 Curiosity Lab. All rights reserved.</small>
