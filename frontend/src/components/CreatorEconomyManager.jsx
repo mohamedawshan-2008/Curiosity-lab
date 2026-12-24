@@ -58,6 +58,7 @@ function CreatorEconomyManager(){
     const prompt=status==='paid'?'Confirm you have already sent this bank transfer.':'Optional reason for rejecting this request.'
     const note=window.prompt(prompt,'')
     if(note===null)return
+    if(status==='paid'&&!note.trim()){setError('Enter a bank transfer reference or confirmation note before marking this request as paid.');return}
     setBusy(row.id);setError('');setNotice('')
     const {error:e}=await supabase.rpc('curiosity_lab_process_creator_withdrawal',{
       p_request_id:row.id,p_new_status:status,p_owner_note:note
