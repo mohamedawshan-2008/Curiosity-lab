@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import './App.css'
 import AnatomyDictionary from './components/AnatomyDictionary'
 import OwnerStudio from './components/OwnerStudio'
+import PublicLearningLibrary from './components/PublicLearningLibrary'
+import PublicStudyMaterials from './components/PublicStudyMaterials'
+import PublicCommunity from './components/PublicCommunity'
 import { supabase } from './lib/supabase'
 
 const OWNER_EMAIL = 'mohamedawshan2008@gmail.com'
@@ -165,6 +168,12 @@ function App() {
           </>
         ) : page === 'Anatomy Dictionary' ? (
           <AnatomyDictionary />
+        ) : page === 'Learning Library' ? (
+          <PublicLearningLibrary />
+        ) : page === 'Study Materials' ? (
+          <PublicStudyMaterials />
+        ) : page === 'Community' ? (
+          <PublicCommunity />
         ) : page === 'Owner Studio' ? (
           <OwnerStudio session={session} isOwner={isOwner} authLoading={authLoading} loginLoading={loginLoading} onLogin={handleOwnerLogin} onLogout={handleOwnerLogout} />
         ) : (
