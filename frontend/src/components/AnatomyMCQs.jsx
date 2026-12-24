@@ -66,16 +66,23 @@ function AnatomyMCQs() {
     async function load() {
       setLoading(true)
       setError('')
-      const { data, error: queryError } = await supabase.rpc('get_public_anatomy_mcqs_by_level', {
-        p_chapter: chapter,
-        p_category: null,
-        p_difficulty: null,
-        p_level: level,
-        p_search: search.trim() || null,
-      })
+      const response = level === -1
+        ? await supabase.rpc('get_public_anatomy_mcq_extra_practice')
+        : await supabase.rpc('get_public_anatomy_mcqs_by_level', {
+            p_chapter: chapter,
+            p_category: null,
+            p_difficulty: null,
+            p_level: level,
+            p_search: search.trim() || null,
+          })
       if (!active) return
-      if (queryError) setError(queryError.message)
-      else setRows(data || [])
+      if (response.error) setError(response.error.message)
+      else {
+        const list = response.data || []
+        setRows(level === -1 && search.trim()
+          ? list.filter(row => [row.latin_term,row.english_term,row.question_text].some(value => (value || '').toLowerCase().includes(search.trim().toLowerCase())))
+          : list)
+      }
       setLoading(false)
     }
     load()
@@ -103,7 +110,7 @@ function AnatomyMCQs() {
       <p>This is a separate practice page from the Anatomy Dictionary. Select a chapter and a level. Each level contains exactly ten questions; category and difficulty are shown on every question.</p>
       <div className="amq-level-controls">
         <label>Chapter<select value={chapter} onChange={e => changeChapter(e.target.value)} disabled={loadingFacets}><option value="">Choose chapter</option>{chapters.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
-        <label>Level<select value={level || ''} onChange={e => changeLevel(e.target.value)} disabled={!levels.length}><option value="">Choose level</option>{levels.map(x => <option key={x.level_number} value={x.level_number}>Level {x.level_number} · 10 MCQs</option>)}</select></label>
+        <label>Level<select value={level || ''} onChange={e => changeLevel(e.target.value)} disabled={!levels.length}><option value="">Choose level</option>{levels.map(x => <option key={x.level_number} value={x.level_number}>Level {x.level_number} · 10 MCQs</option>)}{chapter === 'Quick Revision' && <option value={-1}>Extra practice · questions outside full levels</option>}</select></label>
       </div>
       <div className="amq-controls">
         <input value={search} onChange={e => { setSearch(e.target.value); setAnswers({}); setResults({}) }} placeholder="Search within this level…" aria-label="Search this MCQ level" />
@@ -111,7 +118,7 @@ function AnatomyMCQs() {
     </header>
     {error && <div className="amq-message error" role="alert">{error}</div>}
     {loadingFacets ? <div className="amq-empty">Loading chapters and levels…</div> : !facets.length ? <div className="amq-empty">No complete ten-question levels are available yet.</div> : loading ? <div className="amq-empty">Loading this level…</div> : rows.length === 0 ? <div className="amq-empty">No questions match this search in the selected level.</div> : <>
-      <div className="amq-results-head"><span>{chapter}</span><span>Level {level} · {rows.length} of 10 questions</span></div>
+      <div className="amq-results-head"><span>{chapter}</span><span>{level === -1 ? 'Extra practice · '+rows.length+' questions' : 'Level '+level+' · '+rows.length+' of 10 questions'}</span></div>
       <div className="amq-question-list">
         {rows.map((row,index) => {
           const result = results[row.question_id]
@@ -140,11 +147,11 @@ function AnatomyMCQs() {
           </article>
         })}
       </div>
-      <div className="amq-pagination">
+      {level !== -1 && <div className="amq-pagination">
         <button disabled={!levels.some(x => Number(x.level_number) < Number(level))} onClick={() => changeLevel(levels.filter(x => Number(x.level_number) < Number(level)).slice(-1)[0]?.level_number || level)}>← Previous level</button>
         <span>Level {level} / {levels.length}</span>
         <button disabled={!levels.some(x => Number(x.level_number) > Number(level))} onClick={() => changeLevel(levels.find(x => Number(x.level_number) > Number(level))?.level_number || level)}>Next level →</button>
-      </div>
+      </div>}
     </>}
   </section>
 }
