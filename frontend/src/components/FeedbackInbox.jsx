@@ -14,16 +14,17 @@ function FeedbackInbox(){
 
   const load=useCallback(async()=>{
     setLoading(true);setError('')
-    const [site,interactions,materials,submissions]=await Promise.all([
+    const [site,interactions,identities,materials,submissions]=await Promise.all([
       supabase.from('site_feedback').select('id,rating,topic,message,contact_email,user_id,status,created_at').order('created_at',{ascending:false}).limit(300),
-      supabase.from('study_material_interactions').select('id,study_material_id,community_submission_id,interaction_type,rating,comment_text,display_name,user_email,user_id,is_visible,created_at').order('created_at',{ascending:false}).limit(500),
+      supabase.from('study_material_interactions').select('id,study_material_id,community_submission_id,interaction_type,rating,comment_text,display_name,is_visible,created_at').order('created_at',{ascending:false}).limit(500),
+      supabase.from('study_material_interaction_identities').select('interaction_id,user_email,user_id'),
       supabase.from('study_materials').select('id,title'),
       supabase.from('community_submissions').select('id,title'),
     ])
-    const failed=[site,interactions,materials,submissions].find(x=>x.error)
+    const failed=[site,interactions,identities,materials,submissions].find(x=>x.error)
     if(failed)setError(failed.error.message)
     else{
-      setSiteRows(site.data||[]);setInteractionRows(interactions.data||[])
+      setSiteRows(site.data||[]);const identityMap=Object.fromEntries((identities.data||[]).map(x=>[x.interaction_id,x]));setInteractionRows((interactions.data||[]).map(x=>({...x,...identityMap[x.id]})))
       const map={}
       ;[...(materials.data||[]),...(submissions.data||[])].forEach(x=>{map[x.id]=x.title})
       setTitles(map)
