@@ -5,6 +5,16 @@ import './PublicCommunity.css'
 const MAX_FILE_SIZE = 50 * 1024 * 1024
 const ALLOWED_MIME_TYPES = new Set(['application/pdf','image/jpeg','image/png','image/webp','audio/mpeg','audio/wav','audio/ogg','audio/mp4','audio/x-m4a','video/mp4','video/webm','video/quicktime'])
 const initialContribution = { title: '', author_name: '', description: '', category: 'Biology', source_url: '', external_url: '' }
+function getAnonymousVoterToken() {
+  try {
+    const key = 'curiosity-lab-anonymous-voter'
+    let token = window.localStorage.getItem(key)
+    if (!token) { token = crypto.randomUUID(); window.localStorage.setItem(key, token) }
+    return token
+  } catch {
+    return crypto.randomUUID()
+  }
+}
 function safeName(name) { return name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').slice(-120) || 'contribution' }
 
 function PublicCommunity() {
@@ -112,10 +122,11 @@ function PublicCommunity() {
     setBusy('')
   }
   async function rate(post,value){
-    if(!session){await login();return}
     setBusy(post.id);setError('');setNotice('')
-    const {error:e}=await supabase.from('community_ratings').insert({submission_id:post.id,rating:value,voter_token:session.user.id,user_id:session.user.id})
-    if(e)setError(e.code==='23505'?'You have already rated this contribution.':e.message)
+    const userId=session?.user?.id||null
+    const voterToken=userId||getAnonymousVoterToken()
+    const {error:e}=await supabase.from('community_ratings').insert({submission_id:post.id,rating:value,voter_token:voterToken,user_id:userId})
+    if(e)setError(e.code==='23505'?'You have already rated this contribution from this browser profile.':e.message)
     else{setNotice('Thanks for rating this contribution.');setRatings(v=>({...v,[post.id]:{sum:(v[post.id]?.sum||0)+value,count:(v[post.id]?.count||0)+1}}))}
     setBusy('')
   }
@@ -126,7 +137,7 @@ function PublicCommunity() {
     {session&&!canSubmit&&<div className="pc-access-note">You're signed in with Google. Contribution uploads are available to accounts approved by the Curiosity Lab owner. Your account does not have contributor permission yet.</div>}
     {session&&canSubmit&&<form className="pc-submit-form" onSubmit={submitContribution}><h2>Share a contribution</h2><p>All submissions enter the moderation queue before they can appear publicly.</p><label>Title<input required maxLength="160" value={contribution.title} onChange={e=>changeContribution('title',e.target.value)}/></label><label>Display name<input value={contribution.author_name} onChange={e=>changeContribution('author_name',e.target.value)} placeholder="Your name (optional)"/></label><label>Category<select value={contribution.category} onChange={e=>changeContribution('category',e.target.value)}>{['Biology','Physics','Chemistry','Anatomy','Technology','General Science','Other'].map(x=><option key={x}>{x}</option>)}</select></label><label>Description<textarea required rows="3" maxLength="3000" value={contribution.description} onChange={e=>changeContribution('description',e.target.value)}/></label><label>Upload file<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.mov,application/pdf,image/jpeg,image/png,image/webp,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,video/mp4,video/webm,video/quicktime" onChange={e=>setSelectedFile(e.target.files?.[0]||null)}/><small>{selectedFile?selectedFile.name:'PDF, image, audio or video · maximum 50 MB'}</small></label><label>External resource URL (optional)<input type="url" value={contribution.external_url} onChange={e=>changeContribution('external_url',e.target.value)} placeholder="https://…"/></label><label>Source / reference URL (optional)<input type="url" value={contribution.source_url} onChange={e=>changeContribution('source_url',e.target.value)} placeholder="https://…"/></label><label className="pc-rights"><input type="checkbox" checked={rightsConfirmed} onChange={e=>setRightsConfirmed(e.target.checked)}/> I confirm this is my original work or I have permission to share it.</label><button className="pc-submit-button" disabled={busy==='contribution'}>{busy==='contribution'?'Submitting…':'Submit for review'}</button></form>}
     {loading?<div className="pc-empty">Loading community contributions…</div>:posts.length===0?<div className="pc-empty">No approved community contributions have been published yet.</div>:<div className="pc-grid">{posts.map(post=>{const rating=ratings[post.id];return <article className="pc-card" key={post.id}><div className="pc-card-top"><span>{post.category}</span><small>{new Date(post.created_at).toLocaleDateString()}</small></div><h2>{post.title}</h2><p className="pc-description">{post.description}</p><div className="pc-author">Shared by {post.author_name}</div><div className="pc-resource-links">{post.source_url&&<a href={post.source_url} target="_blank" rel="noreferrer">Source ↗</a>}{post.external_url&&<a href={post.external_url} target="_blank" rel="noreferrer">Open resource ↗</a>}{post.file_path&&<button className="pc-attachment" disabled={busy===post.id} onClick={()=>openAttachment(post)}>{busy===post.id?'Preparing file…':'Open attachment ↗'}</button>}</div><div className="pc-rating"><span>{rating?.count?((rating.sum/rating.count).toFixed(1)+' ★ · '+rating.count+' ratings'):'No ratings yet'}</span><div>{[1,2,3,4,5].map(n=><button key={n} disabled={busy===post.id} aria-label={'Rate '+n+' out of 5'} onClick={()=>rate(post,n)}>{n}★</button>)}</div></div><div className="pc-comments"><h3>Discussion ({comments[post.id]?.length||0})</h3>{(comments[post.id]||[]).map(c=><div className="pc-comment" key={c.id}><strong>{c.display_name}</strong><p>{c.comment_text}</p><small>{new Date(c.created_at).toLocaleString()}</small></div>)}<textarea rows="2" value={drafts[post.id]||''} onChange={e=>setDrafts(v=>({...v,[post.id]:e.target.value}))} placeholder={session?'Share a constructive comment…':'Sign in with Google to comment'} /><button className="pc-comment-submit" disabled={busy===post.id||!(drafts[post.id]||'').trim()} onClick={()=>submitComment(post)}>{busy===post.id?'Sending…':'Post comment'}</button></div></article>})}</div>}
-    <p className="pc-footnote">Ratings and comments are available to signed-in Google users. Contributions require owner-approved contributor access and are reviewed before publication.</p>
+    <p className="pc-footnote">Ratings are anonymous and limited to one vote per browser profile. Comments require Google sign-in. Contributions require owner-approved contributor access and are reviewed before publication.</p>
   </section>
 }
 export default PublicCommunity
