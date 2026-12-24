@@ -6,6 +6,7 @@ import StudyMaterialsManager from './StudyMaterialsManager'
 import CommunityModeration from './CommunityModeration'
 import PlatformStudio from './PlatformStudio'
 import PricingAccessManager from './PricingAccessManager'
+import PaymentsManager from './PaymentsManager'
 import BackupCentre from './BackupCentre'
 import ContributorManager from './ContributorManager'
 import './OwnerStudio.css'
@@ -19,6 +20,7 @@ const modules = [
   { id: 'contributors', icon: '♧', label: 'Contributor Access', detail: 'Approve and manage contributors' },
   { id: 'design', icon: '✳', label: 'Design Studio', detail: 'Site content and visitor feedback' },
   { id: 'pricing', icon: '¤', label: 'Pricing & Access', detail: 'Products, plans and free / paid rules' },
+  { id: 'payments', icon: '＄', label: 'Payments', detail: 'Monitor PayHere transactions and orders' },
   { id: 'backups', icon: '▣', label: 'Backup Centre', detail: 'Download platform backups' },
 ]
 
@@ -126,6 +128,8 @@ function OwnerStudio({ session, isOwner, authLoading, loginLoading, onLogin, onL
           <PlatformStudio />
         ) : activeModule === 'pricing' ? (
           <PricingAccessManager />
+        ) : activeModule === 'payments' ? (
+          <PaymentsManager />
         ) : activeModule === 'backups' ? (
           <BackupCentre />
         ) : activeModule === 'overview' ? (
@@ -139,7 +143,7 @@ function OwnerStudio({ session, isOwner, authLoading, loginLoading, onLogin, onL
               <article className="owner-stat-card"><span className="owner-stat-icon amber">▣</span><small>STUDY MATERIALS</small><strong>{displayCount(stats.materials)}</strong><p>Resources stored in the platform</p></article>
             </div>
             <div className="owner-lower-grid">
-              <article className="owner-panel"><div className="owner-panel-heading"><div><h3>Management modules</h3><p>Choose an area to work on.</p></div><span>09 MODULES</span></div><div className="owner-quick-grid">{modules.slice(1).map((item) => <button key={item.id} onClick={() => setActiveModule(item.id)}><span>{item.icon}</span><div><strong>{item.label}</strong><small>{item.detail}</small></div><b>→</b></button>)}</div></article>
+              <article className="owner-panel"><div className="owner-panel-heading"><div><h3>Management modules</h3><p>Choose an area to work on.</p></div><span>10 MODULES</span></div><div className="owner-quick-grid">{modules.slice(1).map((item) => <button key={item.id} onClick={() => setActiveModule(item.id)}><span>{item.icon}</span><div><strong>{item.label}</strong><small>{item.detail}</small></div><b>→</b></button>)}</div></article>
               <article className="owner-panel owner-security-panel"><div className="owner-panel-heading"><div><h3>Access & security</h3><p>Your current owner session.</p></div><span className="secure-pill">SECURE SESSION</span></div><div className="security-row"><span>Signed in as</span><strong>{session?.user?.email}</strong></div><div className="security-row"><span>Authentication</span><strong>Google OAuth</strong></div><div className="security-row"><span>Owner verification</span><strong className="verified-text">✓ Email matched</strong></div><p className="security-note">Database write permissions remain protected by Supabase Row Level Security and server-side owner checks.</p></article>
             </div>
           </>
