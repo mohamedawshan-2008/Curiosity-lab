@@ -51,7 +51,7 @@ function StudyMaterialsManager() {
       supabase.from('access_rules').select('target_id,access_type').eq('target_type','study_material'),
       supabase.from('products').select('id,target_id,title,price,status').eq('target_type','study_material'),
     ])
-    const failed = [materials, subjects, courses, chapters, lessons].find((result) => result.error)
+    const failed = [materials, subjects, courses, chapters, lessons, rules, products].find((result) => result.error)
     if (failed) setError(failed.error.message)
     else {
       setRows(materials.data || [])
