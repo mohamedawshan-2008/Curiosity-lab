@@ -5,6 +5,7 @@ import OwnerStudio from './components/OwnerStudio'
 import PublicLearningLibrary from './components/PublicLearningLibrary'
 import PublicStudyMaterials from './components/PublicStudyMaterials'
 import PublicCommunity from './components/PublicCommunity'
+import PublicFeedback from './components/PublicFeedback'
 import { supabase } from './lib/supabase'
 
 const OWNER_EMAIL = 'mohamedawshan2008@gmail.com'
@@ -79,6 +80,7 @@ function App() {
     'Learning Library',
     'Study Materials',
     'Community',
+    'Feedback',
     'About',
   ]
 
@@ -174,6 +176,8 @@ function App() {
           <PublicStudyMaterials />
         ) : page === 'Community' ? (
           <PublicCommunity />
+        ) : page === 'Feedback' ? (
+          <PublicFeedback />
         ) : page === 'Owner Studio' ? (
           <OwnerStudio session={session} isOwner={isOwner} authLoading={authLoading} loginLoading={loginLoading} onLogin={handleOwnerLogin} onLogout={handleOwnerLogout} />
         ) : (
