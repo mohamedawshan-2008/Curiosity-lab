@@ -5,12 +5,14 @@ import './OwnerTools.css'
 const TARGETS=[['subject','subjects','name'],['course','courses','title'],['chapter','chapters','title'],['lesson','lessons','title'],['study_material','study_materials','title'],['quiz','quizzes','title']]
 function PricingAccessManager(){
  const [tab,setTab]=useState('access')
- const [items,setItems]=useState({targets:{},products:[],plans:[],rules:[],discounts:[]})
+ const [items,setItems]=useState({targets:{},products:[],plans:[],rules:[],discounts:[],planLinks:[]})
  const [editor,setEditor]=useState(null)
  const [loading,setLoading]=useState(true)
  const [saving,setSaving]=useState(false)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
+ const [linkPlanId,setLinkPlanId]=useState('')
+ const [linkProductId,setLinkProductId]=useState('')
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   const results=await Promise.all([
@@ -19,13 +21,14 @@ function PricingAccessManager(){
    supabase.from('pricing_plans').select('*').order('created_at',{ascending:false}),
    supabase.from('access_rules').select('*').order('updated_at',{ascending:false}),
    supabase.from('discounts').select('*').order('created_at',{ascending:false}),
+   supabase.from('plan_products').select('*').order('created_at',{ascending:false}),
   ])
   const failed=results.find(x=>x.error)
   if(failed)setError(failed.error.message)
   else{
    const targets={}
    TARGETS.forEach((t,i)=>{targets[t[0]]=(results[i].data||[]).map(row=>({id:row.id,label:row[t[2]]||row.id}))})
-   setItems({targets,products:results[TARGETS.length].data||[],plans:results[TARGETS.length+1].data||[],rules:results[TARGETS.length+2].data||[],discounts:results[TARGETS.length+3].data||[]})
+   setItems({targets,products:results[TARGETS.length].data||[],plans:results[TARGETS.length+1].data||[],rules:results[TARGETS.length+2].data||[],discounts:results[TARGETS.length+3].data||[],planLinks:results[TARGETS.length+4].data||[]})
   }
   setLoading(false)
  },[])
